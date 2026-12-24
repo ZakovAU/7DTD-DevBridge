@@ -21,13 +21,15 @@ namespace SevenDaysDevReload
 	/// </summary>
 	internal static class Bridge
 	{
-		const int MaxRequestLength = 64 * 1024;
+		const int MaxRequestLength = 16 * 1024 * 1024; // run_code sends a DLL
 		const int MaxErrors = 100;
+		const int MaxLog = 3000;
 
 		static TcpListener listener;
 		static string token, infoFile;
 		static readonly List<JObject> errors = new List<JObject>();
-		static int errorCount;
+		static readonly Queue<JObject> log = new Queue<JObject>();
+		static int errorCount, logCount;
 
 		public static void Start()
 		{
@@ -76,6 +78,11 @@ namespace SevenDaysDevReload
 
 		static void OnLog(string formatted, string plain, string trace, LogType type, DateTime time, long uptime, in LoggerData data)
 		{
+			lock (log)
+			{
+				log.Enqueue(new JObject { ["number"] = ++logCount, ["time"] = time.ToString("HH:mm:ss"), ["type"] = type.ToString(), ["message"] = plain });
+				if (log.Count > MaxLog) _ = log.Dequeue();
+			}
 			if (type == LogType.Log || type == LogType.Warning) return;
 			lock (errors)
 			{
@@ -127,26 +134,29 @@ namespace SevenDaysDevReload
 				{
 					client.ReceiveTimeout = 5000;
 					var stream = client.GetStream();
-					var line = ReadLine(stream);
+					var line = ReadLine(new BufferedStream(stream, 64 * 1024));
 					if (string.IsNullOrEmpty(line)) return;
 					var request = JObject.Parse(line);
 					if (!IsTokenValid((string)request["token"])) return;
 
 					JObject response = null;
 					using var done = new ManualResetEvent(false);
+					void Finish(JObject result)
+					{
+						response = result;
+						try { _ = done.Set(); } catch (ObjectDisposedException) { }
+					}
 					ThreadManager.AddSingleTaskMainThread("DevReload", () =>
 					{
 						try
 						{
-							response = Execute(request);
+							ConsolePopup.Suppress();
+							if (GameTools.Commands.TryGetValue((string)request["command"] ?? "", out var command)) CommandRunner.Start(command, request, Finish);
+							else Finish(Execute(request));
 						}
 						catch (Exception ex)
 						{
-							response = new JObject { ["error"] = ex.Message };
-						}
-						finally
-						{
-							try { _ = done.Set(); } catch (ObjectDisposedException) { }
+							Finish(new JObject { ["error"] = ex.Message });
 						}
 					});
 					if (!done.WaitOne(TimeSpan.FromMinutes(2)))
@@ -180,6 +190,11 @@ namespace SevenDaysDevReload
 						["harmony"] = typeof(HarmonyLib.Harmony).Assembly.GetName().Version.ToString(),
 						["canReloadMods"] = ModReloader.IsSupported,
 						["worldRunning"] = GameManager.Instance?.World != null,
+						["ready"] = GameTools.IsReady,
+						["atMainMenu"] = GameTools.IsAtMainMenu,
+						["dedicated"] = GameManager.IsDedicatedServer,
+						["gameFolder"] = Path.GetFullPath(Path.Combine(Application.dataPath, "..")),
+						["userDataFolder"] = Path.GetFullPath(GameIO.GetDeviceLocalUserGameDataDir()),
 						["errorCount"] = errorCount,
 						["changedXml"] = new JArray(XmlChanges.Find()),
 						["mods"] = new JArray(ModManager.GetLoadedMods().Select(mod => new JObject
@@ -202,8 +217,18 @@ namespace SevenDaysDevReload
 				case "errors":
 					var after = (int?)request["after"] ?? 0;
 					lock (errors) return new JObject { ["errors"] = new JArray(errors.Where(error => (int)error["number"] > after)) };
+				case "log":
+					var text = (string)request["contains"];
+					var afterLine = (int?)request["after"] ?? 0;
+					lock (log)
+						return new JObject
+						{
+							["last"] = logCount,
+							["lines"] = new JArray(log.Where(line => (int)line["number"] > afterLine && (text == null || ((string)line["message"]).ContainsCaseInsensitive(text)))
+								.Reverse().Take((int?)request["limit"] ?? 100).Reverse())
+						};
 				default:
-					throw new ArgumentException("Unknown command");
+					throw new ArgumentException("Unknown command, the mod in the game may be older than this tool");
 			}
 		}
 

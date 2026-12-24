@@ -7,7 +7,7 @@ namespace DevReloadMcp;
 [McpServerToolType]
 public static class Tools
 {
-	static async Task<string> Run(Func<Task<string>> action)
+	internal static async Task<string> Run(Func<Task<string>> action)
 	{
 		try
 		{
@@ -27,7 +27,7 @@ public static class Tools
 
 	[McpServerTool(Name = "apply_changes"), Description("Use this after editing .cs or .xml files of a mod. Builds the project, and if that works switches the Harmony patches in the running game to the new build and reloads changed XML configs. Returns compiler errors, what was replaced, and errors the game logged right after. If the build or a patch is not valid, the game keeps running the old code. Static fields of the mod start again with their initial values, and code outside of patches only changes for new patches.")]
 	public static Task<string> ApplyChanges(
-		[Description("Absolute path of the .csproj file or its folder")] string project,
+		[Description("Absolute path of the .csproj file, or of the mod folder")] string project,
 		[Description("Name of the mod in the game, by default from the ModInfo.xml next to the project or the project name")] string? mod = null,
 		[Description("Only switch this patch class, by default all")] string? patchClass = null,
 		[Description("Build configuration")] string configuration = "Debug",
@@ -48,7 +48,7 @@ public static class Tools
 	public static Task<string> Rollback(string mod, CancellationToken cancellation = default) =>
 		Run(async () => Reports.Reload("Rollback", await GameConnection.Send("rollback", ForMod(mod), cancellation)));
 
-	[McpServerTool(Name = "reload_xml"), Description("Reloads XML configs (items, blocks, recipes, loot, buffs, progression, localization, ...) including the patches of all mods, in the running world. Keeps the old data if the new one is not valid.")]
+	[McpServerTool(Name = "reload_xml"), Description("Reloads XML configs (items, blocks, recipes, loot, buffs, progression, entityclasses, entitygroups, gamestages, dialogs, sounds, localization, XUi_InGame/windows, ...) including the patches of all mods, in the running world. Quests, biomes and a few others need a restart of the world. Keeps the old data if the new one is not valid.")]
 	public static Task<string> ReloadXml(
 		[Description("Config names without .xml. By default everything that was changed since it was loaded")] string[]? names = null,
 		[Description("Continue if items or blocks no longer exist. Existing ones in inventories and in the world become invalid, so ask the user first")] bool force = false,

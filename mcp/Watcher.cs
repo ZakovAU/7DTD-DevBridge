@@ -23,7 +23,7 @@ public static class Watcher
 
 	public static async Task Run(string path, string? mod, CancellationToken cancellation)
 	{
-		var folder = Path.GetDirectoryName(ProjectBuilder.FindProject(path))!;
+		var folder = ProjectBuilder.FindProject(path) is { } project ? Path.GetDirectoryName(project)! : Path.GetFullPath(path);
 		var changes = Channel.CreateUnbounded<string>();
 		using var watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024 };
 		void OnChange(object sender, FileSystemEventArgs e)

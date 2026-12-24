@@ -14,6 +14,26 @@ public static class GameConnection
 {
 	public static string DataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SevenDaysDevReload");
 
+	/// <summary>The game that was started by this program</summary>
+	public static int? PreferredProcess { get; set; }
+
+	public static bool IsRunning
+	{
+		get
+		{
+			try
+			{
+				return FindGame() != null;
+			}
+			catch (ToolException)
+			{
+				return false;
+			}
+		}
+	}
+
+	public static int ProcessId => (int)FindGame()["pid"]!;
+
 	static JsonObject FindGame()
 	{
 		var folder = Path.Combine(DataFolder, "games");
@@ -33,7 +53,7 @@ public static class GameConnection
 		return games.Count switch
 		{
 			1 => games[0],
-			0 => throw new ToolException("No running game with the SevenDaysDevReload mod was found. Start 7 Days to Die without EAC and with the mod installed"),
+			0 => throw new ToolException("No running game with the SevenDaysDevReload mod was found. Use start_game"),
 			_ => PickGame(games)
 		};
 	}
@@ -41,7 +61,7 @@ public static class GameConnection
 	static JsonObject PickGame(List<JsonObject> games)
 	{
 		var wanted = Environment.GetEnvironmentVariable("DEVRELOAD_PID");
-		return games.FirstOrDefault(game => game["pid"]!.ToString() == wanted)
+		return games.FirstOrDefault(game => game["pid"]!.ToString() == wanted) ?? games.FirstOrDefault(game => (int)game["pid"]! == PreferredProcess)
 			?? throw new ToolException($"More than one game is running (process ids {string.Join(", ", games.Select(game => game["pid"]))}). Close the others or set DEVRELOAD_PID");
 	}
 

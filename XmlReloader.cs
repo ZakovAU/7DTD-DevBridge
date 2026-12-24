@@ -48,7 +48,24 @@ namespace SevenDaysDevReload
 			["item_modifiers"] = new[] { "items" },
 		};
 
-		public static IEnumerable<string> Reloadable => WorldStaticData.xmlsToLoad.Where(info => info.AllowReloadDuringGame).Select(info => info.XmlName);
+		// The game does not offer to reload these, but nothing keeps references to their old data that matter:
+		// they are looked up by name or id whenever they are used
+		static readonly HashSet<string> alsoReloadable = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "entityclasses", "entitygroups", "gamestages", "dialogs", "sounds", "utilityai", "spawning" };
+
+		public static IEnumerable<string> Reloadable => WorldStaticData.xmlsToLoad.Where(info => info.AllowReloadDuringGame || alsoReloadable.Contains(info.XmlName)).Select(info => info.XmlName)
+			.Concat(GameManager.IsDedicatedServer ? new string[0] : uiFiles);
+
+		const string UiPrefix = "XUi_";
+		static readonly string[] uiFiles = { "XUi_Common/styles", "XUi_Common/templates", "XUi_InGame/styles", "XUi_InGame/templates", "XUi_InGame/windows", "XUi_InGame/xui" };
+
+		/// <summary>Builds the UI of the current player, or of the main menu, again from its XML files</summary>
+		public static void ReloadUi()
+		{
+			var ui = LocalPlayerUI.GetUIForPrimaryPlayer() ?? LocalPlayerUI.primaryUI;
+			ui.windowManager.CloseAllOpenModalWindows();
+			XUi.Reload(ui);
+			ui.xui.SetDataConnections();
+		}
 
 		/// <summary>Reloads the given configs and everything that depends on them. Needs to be called on the main thread</summary>
 		/// <param name="names">Config names without .xml, or "localization"</param>
@@ -112,6 +129,19 @@ namespace SevenDaysDevReload
 				}
 				Select(name);
 			}
+
+			var ui = selected.Where(name => name.StartsWith(UiPrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+			selected.ExceptWith(ui);
+			if (ui.Count > 0)
+				foreach (var name in uiFiles)
+				{
+					var errors = result.Problems.Count;
+					XmlFile xml = null;
+					ThreadManager.RunCoroutineSync(XmlPatcher.LoadAndPatchConfig(name, file => xml = file));
+					if (xml != null && !result.Problems.Skip(errors).Any(IsFatal)) continue;
+					_ = Fail(result, $"{name}.xml is not valid, nothing was changed: {result.Problems.Skip(errors).FirstOrDefault(IsFatal) ?? "see log"}");
+					return;
+				}
 
 			// Step 1: read and patch all files. Nothing is changed until every one of them is fine
 			var entries = new List<Entry>();
@@ -191,6 +221,13 @@ namespace SevenDaysDevReload
 			}
 
 			foreach (var entity in GameManager.Instance.World.Entities.list.ToArray()) entity.OnXMLChanged();
+
+			if (ui.Count == 0 || !result.Success) return;
+			var before = result.Problems.Count;
+			ReloadUi();
+			result.Reloaded.AddRange(ui);
+			if (result.Problems.Skip(before).FirstOrDefault(IsFatal) is { } problem)
+				_ = Fail(result, "The UI has errors. Fix the XML and reload it again: " + problem);
 		}
 
 		// A patch that did not apply is only a warning, this is normal for some mods
@@ -249,6 +286,12 @@ namespace SevenDaysDevReload
 			// The cleanup of blocks also clears data that is only set up by materials. Loading blocks starts with new lists anyway
 			if (info.XmlName == "blocks") TileEntityCompositeData.Cleanup();
 			else info.CleanupMethod?.Invoke();
+			if (info.XmlName == "sounds")
+			{
+				Audio.Manager.audioData?.Clear();
+				// Only contains the noise of sounds
+				AIDirectorData.Cleanup();
+			}
 			ThreadManager.RunCoroutineSync(info.LoadMethod(xml));
 			if (info.ExecuteAfterLoad != null) ThreadManager.RunCoroutineSync(info.ExecuteAfterLoad());
 		}

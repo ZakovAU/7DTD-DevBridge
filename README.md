@@ -5,6 +5,7 @@ Development mod for 7 Days to Die. While a game is running it can
 - switch the Harmony patches of a mod to a new build of its DLL (`reloadmod`)
 - reload XML configs, **including the `Config/*.xml` patches of mods** (`reloadxml`)
 - build a mod project and apply changed `.cs` and XML files, on request of an agent (MCP server) or whenever a file is saved (`watch`)
+- give an agent control over the game: start it, open a test world, move, spawn, press keys, take screenshots, run C# code, search the game code (MCP server)
 - experimental: update the changed methods of the running mod and keep its data (`reloadmod MyMod update`)
 
 ## reloadmod
@@ -43,7 +44,7 @@ Static fields, existing objects, event handlers and components keep working with
 - New classes, static fields and normal methods are possible. Changed initial values of existing static fields are only used after a restart.
 - Coroutines and lambdas that are already running can finish with the old code.
 - After an update, use `update` again or `rollback`. A normal `reloadmod` is refused until then.
-- Only tested with a small test mod on a dedicated server so far.
+- Only tested with small test mods so far.
 
 ### Required HarmonyX
 
@@ -59,6 +60,7 @@ Make a backup first. `reloadxml` also works with the HarmonyX version of the gam
 | `reloadxml items localization` | only these (and what depends on them) |
 | `reloadxml blocks` | blocks and shapes, only on request |
 | `reloadxml items force` | continue even if items or blocks no longer exist |
+| `reloadxml entityclasses sounds windows` | more files, only on request or if they changed: entityclasses, entitygroups, gamestages, dialogs, sounds, utilityai, spawning, and the XUi files |
 | `reloadxml list` | what can be reloaded |
 
 From code: `XmlReloader.Reload(names, allowRemoval)`, on the main thread.
@@ -66,7 +68,8 @@ From code: `XmlReloader.Reload(names, allowRemoval)`, on the main thread.
 - All files are read and patched before anything changes. A file that is not valid changes nothing, and if loading fails the previous data is loaded again.
 - Existing items and blocks keep their numeric ids, so inventories stay correct.
 - Only for the host, with no other players connected.
-- Still needs a restart: new mod folders, new icons/assets, entity classes, quests, XUi, biomes.
+- Entities that already exist keep the values they were created with.
+- Still needs a restart: new mod folders, new icons/assets, quests, biomes.
 
 ## MCP server and watch mode
 
@@ -74,12 +77,41 @@ From code: `XmlReloader.Reload(names, allowRemoval)`, on the main thread.
 
 For Claude Code: `claude mcp add 7dtd-reload -- <this folder>/mcp/bin/Release/net10.0/DevReloadMcp.exe`
 
-| Tool | |
+The usual way of working: `create_mod` → edit → `install_mod` → `start_game` with a world → `apply_changes` after every edit → check with `get_state`, `screenshot`, `recent_errors`.
+
+| Tools | |
 |---|---|
+| `search_code`, `decompile`, `find_usages` | read the code of the game, also without a running game |
+| `create_mod`, `install_mod` | new mod project (code or only XML); build a mod into the test profile |
+| `start_game`, `stop_game`, `open_world`, `close_world` | the game with the test profile, see below |
 | `apply_changes` | after editing `.cs` or XML files: build, switch the patches, reload changed XML, return compiler and game errors. `keepState` uses `update` (experimental) |
-| `reload_mod`, `reload_patch`, `rollback` | like `reloadmod` |
-| `reload_xml` | like `reloadxml`, by default only changed files |
-| `game_status`, `list_patches`, `recent_errors` | information about the running game |
+| `reload_mod`, `reload_patch`, `rollback`, `reload_xml` | like the console commands, `reload_xml` by default only for changed files |
+| `game_status`, `list_patches`, `recent_errors`, `read_log` | information about the running game |
+| `get_state`, `find_objects`, `query_xml`, `screenshot` | world, player, inventory, entities, blocks, XML after all patches, picture |
+| `teleport`, `move_to`, `look_at`, `press_key`, `ui` | control the player and the windows. `move_to` walks in a straight line, without path finding |
+| `spawn`, `save_checkpoint`, `reset` | create entities, items and blocks; go back to the checkpoint |
+| `run_command`, `run_code` | console commands and any C# code in the running game, for everything else |
+
+`reset` removes what was made with `spawn` and restores the player (also if dead), inventory, buffs and time. It does not undo other changes of the world, for example
+destroyed blocks. On a dedicated server the tools for the local player, windows and screenshots are not available.
+
+### Test profile
+
+`start_game` uses `%LOCALAPPDATA%/SevenDaysDevReload/profile` for saves, settings and mods, with its own copy of HarmonyX and this mod. The installed game, its `Mods` folder
+and the normal saves and settings are not changed. Mods in the `Mods` folder of the game are loaded too.
+
+- Steam has to run, and the game must not be open already.
+- The game shows its license agreement once in a new profile. Agents don't accept it, that is up to you. Local worlds also work without an answer.
+- Use a normal world such as `Pregen06k01`. In `Empty` there is no real ground and no path finding.
+- The window size in the registry is shared with the normal game, it is restored after the test game was closed.
+- After a tool was used, the console no longer opens by itself for errors. They are in `recent_errors`.
+
+| Environment variable of the MCP server | |
+|---|---|
+| `DEVRELOAD_GAME_DIR` | game folder, if it is not found |
+| `DEVRELOAD_HARMONY_DIR` | folder with the HarmonyX build (net452) |
+| `DEVRELOAD_PROFILE` | another folder for the test profile |
+| `DEVRELOAD_PID` | process id of the game to use, if several are running |
 
 Without an agent: `DevReloadMcp.exe watch <project> [mod]` applies changes on every save, `DevReloadMcp.exe apply <project> [mod]` once.
 
@@ -88,6 +120,8 @@ The mod listens on a random port of 127.0.0.1 only, and only answers requests wi
 `%LOCALAPPDATA%/SevenDaysDevReload/games` at each start. **Anyone with that token can load code into the game, so don't install this mod on a public server.**
 
 ## Setup
+
+Agents only need the two builds (this mod and `mcp`) and the HarmonyX build, `start_game` does the rest. For your own game folder:
 
 EAC has to be off. Use a test save.
 

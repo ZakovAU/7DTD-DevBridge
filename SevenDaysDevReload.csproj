@@ -16,6 +16,11 @@
     <Reference Include="$(Managed)\Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(Managed)\LogLibrary.dll" Private="false" />
     <Reference Include="$(Managed)\Noemax.GZip.dll" Private="false" />
+    <Reference Include="$(Managed)\InControl.dll" Private="false" />
+    <Reference Include="$(Managed)\Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(Managed)\netstandard.dll" Private="false" />
     <Reference Include="$(Managed)\UnityEngine.dll" Private="false" />
     <Reference Include="$(Managed)\UnityEngine.CoreModule.dll" Private="false" />
     <!-- Build HarmonyX (branch hot-reload) first: dotnet build Harmony -c Release -f net452 -->
@@ -24,6 +29,7 @@
     <Reference Include="$(Managed)\Newtonsoft.Json.dll" Private="false" />
     <Compile Remove="samples\**;mcp\**" />
     <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Xml" />
     <None Update="ModInfo.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

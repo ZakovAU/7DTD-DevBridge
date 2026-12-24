@@ -15,12 +15,17 @@ public static partial class ProjectBuilder
 
 	static readonly SemaphoreSlim oneAtATime = new(1);
 
-	public static string FindProject(string path)
+	public static string OutputFolder(string project) =>
+		Path.Combine(GameConnection.DataFolder, "build", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(project.ToLowerInvariant())))[..16]);
+
+	/// <returns>null for a mod without code</returns>
+	public static string? FindProject(string path)
 	{
 		path = Path.GetFullPath(path);
 		if (File.Exists(path) && path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)) return path;
 		if (!Directory.Exists(path)) throw new ToolException($"There is no project '{path}'");
 		var projects = Directory.GetFiles(path, "*.csproj");
+		if (projects.Length == 0 && File.Exists(Path.Combine(path, "ModInfo.xml"))) return null;
 		return projects.Length == 1 ? projects[0] : throw new ToolException($"Expected one .csproj file in '{path}' but there are {projects.Length}. Pass the path of the file");
 	}
 
@@ -35,26 +40,30 @@ public static partial class ProjectBuilder
 			var status = await GameConnection.Send("status", null, cancellation);
 			var report = new StringBuilder();
 
-			var output = Path.Combine(GameConnection.DataFolder, "build", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(project.ToLowerInvariant())))[..16]);
-			var watch = Stopwatch.StartNew();
-			var (built, diagnostics) = await Build(project, output, configuration, cancellation);
-			if (!built) return (false, "BUILD FAILED, the game was not changed\n" + diagnostics);
-			_ = report.AppendLine($"Build OK ({watch.ElapsedMilliseconds} ms)");
-			if (diagnostics.Length > 0) _ = report.AppendLine(diagnostics);
-
-			var mod = FindMod(status, project, modName);
+			var folder = project == null ? Path.GetFullPath(path) : Path.GetDirectoryName(project)!;
+			var mod = FindMod(status, project, folder, modName);
 			var modPath = (string)mod["path"]!;
 			var errorCount = (int)status["errorCount"]!;
 
-			CopyBuild(output, Path.Combine(modPath, "HotReload"), mod["assemblies"]!.AsArray().Select(name => (string)name!));
-			var arguments = new JsonObject { ["mod"] = (string)mod["name"]! };
-			if (patchClass != null) arguments["class"] = patchClass;
-			var result = await GameConnection.Send(keepState ? "update_mod" : "reload_mod", arguments, cancellation);
-			var nothingNew = (bool)result["nothingNew"]!;
-			_ = report.AppendLine(nothingNew ? "Code: no changes" : Reports.Reload("Code", result));
-			if (!nothingNew && !(bool)result["success"]!) return (false, report.ToString());
+			if (project != null)
+			{
+				var output = OutputFolder(project);
+				var watch = Stopwatch.StartNew();
+				var (built, diagnostics) = await Build(project, output, configuration, cancellation);
+				if (!built) return (false, "BUILD FAILED, the game was not changed\n" + diagnostics);
+				_ = report.AppendLine($"Build OK ({watch.ElapsedMilliseconds} ms)");
+				if (diagnostics.Length > 0) _ = report.AppendLine(diagnostics);
 
-			foreach (var file in CopyConfig(Path.Combine(Path.GetDirectoryName(project)!, "Config"), Path.Combine(modPath, "Config"))) _ = report.AppendLine(file);
+				CopyBuild(output, Path.Combine(modPath, "HotReload"), mod["assemblies"]!.AsArray().Select(name => (string)name!));
+				var arguments = new JsonObject { ["mod"] = (string)mod["name"]! };
+				if (patchClass != null) arguments["class"] = patchClass;
+				var result = await GameConnection.Send(keepState ? "update_mod" : "reload_mod", arguments, cancellation);
+				var nothingNew = (bool)result["nothingNew"]!;
+				_ = report.AppendLine(nothingNew ? "Code: no changes" : Reports.Reload("Code", result));
+				if (!nothingNew && !(bool)result["success"]!) return (false, report.ToString());
+			}
+
+			foreach (var file in CopyConfig(Path.Combine(folder, "Config"), Path.Combine(modPath, "Config"))) _ = report.AppendLine(file);
 			var success = true;
 			if ((bool)status["worldRunning"]!)
 			{
@@ -77,7 +86,7 @@ public static partial class ProjectBuilder
 		}
 	}
 
-	static async Task<(bool Success, string Diagnostics)> Build(string project, string output, string configuration, CancellationToken cancellation)
+	public static async Task<(bool Success, string Diagnostics)> Build(string project, string output, string configuration, CancellationToken cancellation)
 	{
 		var start = new ProcessStartInfo("dotnet")
 		{
@@ -124,16 +133,15 @@ public static partial class ProjectBuilder
 		return (true, string.Join("\n", diagnostics.Take(10)));
 	}
 
-	static JsonObject FindMod(JsonObject status, string project, string? modName)
+	static JsonObject FindMod(JsonObject status, string? project, string folder, string? modName)
 	{
 		var mods = status["mods"]!.AsArray().Select(mod => mod!.AsObject()).ToList();
-		var modInfo = Path.Combine(Path.GetDirectoryName(project)!, "ModInfo.xml");
-		if (modName == null && File.Exists(modInfo)) modName = (string?)XDocument.Load(modInfo).Descendants("Name").FirstOrDefault()?.Attribute("value");
+		modName ??= ModInstaller.NameOf(folder);
 		var assembly = Path.GetFileNameWithoutExtension(project);
 		return (modName != null
 				? mods.FirstOrDefault(mod => string.Equals((string)mod["name"]!, modName, StringComparison.OrdinalIgnoreCase))
 				: mods.FirstOrDefault(mod => mod["assemblies"]!.AsArray().Any(name => (string)name! == assembly)))
-			?? throw new ToolException($"The game has no active mod '{modName ?? assembly}'. Active: {string.Join(", ", mods.Select(mod => mod["name"]))}. New mods need a restart of the game");
+			?? throw new ToolException($"The game has no active mod '{modName ?? assembly}'. Active: {string.Join(", ", mods.Select(mod => mod["name"]))}. For a new mod use stop_game, install_mod and start_game");
 	}
 
 	static void CopyBuild(string output, string target, IEnumerable<string> assemblies)

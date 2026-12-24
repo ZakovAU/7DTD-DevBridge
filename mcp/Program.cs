@@ -39,5 +39,7 @@ var builder = Host.CreateApplicationBuilder();
 // stdout is only for the protocol
 _ = builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace).SetMinimumLevel(LogLevel.Warning);
 _ = builder.Services.AddMcpServer().WithStdioServerTransport().WithToolsFromAssembly();
+// In case the last test game was closed after its agent
+WindowSettings.Restore();
 await builder.Build().RunAsync();
 return 0;
