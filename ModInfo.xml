@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xml>
+	<Name value="SevenDaysDevReload" />
+	<DisplayName value="Dev Reload" />
+	<Description value="Development tool: reloads XML configs including mod patches while a game is running" />
+	<Author value="" />
+	<Version value="0.1.0" />
+	<Website value="" />
+	<SkipWithAntiCheat value="true" />
+</xml>

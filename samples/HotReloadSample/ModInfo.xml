@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xml>
+	<Name value="HotReloadSample" />
+	<DisplayName value="Hot Reload Sample" />
+	<Description value="Shows how to use SevenDaysDevReload" />
+	<Author value="" />
+	<Version value="1.0.0" />
+	<Website value="" />
+	<SkipWithAntiCheat value="true" />
+</xml>
