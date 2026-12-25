@@ -21,5 +21,5 @@ public static class Reports
 	}
 
 	public static string Errors(JsonObject result) => string.Join("\n", result["errors"]!.AsArray().TakeLast(20).Select(error =>
-		$"#{error!["number"]} {error["time"]} {error["message"]}" + string.Concat(((string?)error["trace"] ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(6).Select(line => "\n    " + line.Trim()))));
+		$"#{error!["number"]} {error["time"]} {(error["count"] is { } count ? $"({count} times) " : "")}{error["message"]}" + string.Concat(((string?)error["trace"] ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(6).Select(line => "\n    " + line.Trim()))));
 }

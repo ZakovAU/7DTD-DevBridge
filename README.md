@@ -82,10 +82,27 @@ From code: `XmlReloader.Reload(names, allowRemoval)`, on the main thread.
 - Fields of mod classes that refer to assets of the bundle, or to the bundle itself, get the new ones. Not found: local variables, captured variables, native plugins,
   and global textures or buffers set with `Shader.SetGlobal...`.
 - Materials in use don't get changed colors or numbers from the bundle, only materials that are loaded afterwards.
-- Prefabs only change for objects created from the bundle afterwards. The game caches many models, these need a restart.
+- **Prefabs** are used for everything that is spawned or placed afterwards: entities, block models, particle effects. What already exists keeps the old one, the report
+  lists the ids of these entities. It also warns if an entity class refers to a prefab that is no longer in the bundle.
 - Bundles with scenes can't be replaced. If a new bundle can't be loaded, the previous one is used again.
 - **Icons** in `UIAtlases` change right away. If icons were added or removed, the UI is built again.
-- Tested with shaders, textures, materials and item icons. Meshes and prefabs are not tested yet.
+- Tested with shaders, textures, materials, item icons, and prefabs of entities and blocks. Not tested: particle effects, first person arms, static meshes.
+
+To iterate in Unity, build the bundle into the project folder of the mod while `DevReloadMcp.exe watch <mod folder>` is running, then spawn the entity again.
+Put this in an `Editor` folder of the Unity project (same version as the game, 2022.3.62):
+
+```csharp
+using UnityEditor;
+
+public static class BuildModBundle
+{
+    [MenuItem("7DTD/Build bundle %#b")]
+    static void Build() => BuildPipeline.BuildAssetBundles(@"C:\path\to\MyMod\Resources", new[]
+    {
+        new AssetBundleBuild { assetBundleName = "mymod.unity3d", assetNames = new[] { "Assets/MyEntity.prefab" } }
+    }, BuildAssetBundleOptions.None, BuildTarget.StandaloneWindows64);
+}
+```
 
 ## MCP server and watch mode
 

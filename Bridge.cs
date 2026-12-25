@@ -86,6 +86,14 @@ namespace SevenDaysDevReload
 			if (type == LogType.Log || type == LogType.Warning) return;
 			lock (errors)
 			{
+				// Errors in Update() come every frame and would push out everything else
+				var same = errors.Skip(errors.Count - 5).FirstOrDefault(error => (string)error["message"] == plain && (string)error["trace"] == trace);
+				if (same != null)
+				{
+					same["number"] = ++errorCount;
+					same["count"] = ((int?)same["count"] ?? 1) + 1;
+					return;
+				}
 				errors.Add(new JObject { ["number"] = ++errorCount, ["time"] = time.ToString("HH:mm:ss"), ["message"] = plain, ["trace"] = trace });
 				if (errors.Count > MaxErrors) errors.RemoveAt(0);
 			}

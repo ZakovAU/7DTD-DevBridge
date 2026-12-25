@@ -20,6 +20,9 @@ public static class AssetSync
 			var isIcons = Path.GetFileName(content).Equals(Icons, StringComparison.OrdinalIgnoreCase);
 			foreach (var source in Directory.GetFiles(content, "*", SearchOption.AllDirectories))
 			{
+				// Written by Unity next to each bundle, not used by the game
+				if (source.EndsWith(".manifest", StringComparison.OrdinalIgnoreCase) || source.EndsWith(".meta", StringComparison.OrdinalIgnoreCase)) continue;
+				await WaitUntilWritten(source, cancellation);
 				var relative = Path.GetRelativePath(folder, source);
 				var target = Path.Combine(modPath, relative);
 				if (File.Exists(target))
@@ -60,6 +63,22 @@ public static class AssetSync
 		_ = report.AppendLine(problems.Count == 0 ? "Assets: OK" : "Assets: FAILED");
 		foreach (var line in problems.Concat(result["report"]!.AsArray())) _ = report.AppendLine("  " + (string)line!);
 		return problems.Count == 0;
+	}
+
+	/// <summary>Unity can still be building the bundle</summary>
+	static async Task WaitUntilWritten(string file, CancellationToken cancellation)
+	{
+		for (var end = DateTime.UtcNow.AddSeconds(30); ;)
+			try
+			{
+				using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+				return;
+			}
+			catch (IOException ex)
+			{
+				if (DateTime.UtcNow > end) throw new ToolException($"{file} can't be read: {ex.Message}");
+				await Task.Delay(300, cancellation);
+			}
 	}
 
 	static bool IsBundle(string file)

@@ -98,6 +98,7 @@ public static class GameLauncher
 
 	public static async Task<string> OpenWorld(string world, string save, bool creative, CancellationToken cancellation)
 	{
+		var errorCount = (int)(await GameConnection.Send("status", null, cancellation))["errorCount"]!;
 		var result = await GameConnection.Send("open_world", new() { ["world"] = world, ["save"] = save, ["creative"] = creative }, cancellation);
 		var end = DateTime.UtcNow.AddMinutes(8);
 		var failed = 0;
@@ -106,10 +107,15 @@ public static class GameLauncher
 			await Task.Delay(2000, cancellation);
 			var status = await GameConnection.Send("status", null, cancellation);
 			if ((bool)status["ready"]!) return $"{((bool)result["existing"]! ? "Loaded" : "Created")} '{save}' in the world '{world}'";
+			// The world never gets ready then, or is damaged
+			var errors = await GameConnection.Send("errors", new() { ["after"] = errorCount }, cancellation);
+			var broken = errors["errors"]!.AsArray().Where(error => ((string)error!["message"]!).Contains("XML loader: Loading and parsing")).Select(error => error!.DeepClone()).ToArray();
+			if (broken.Length > 0)
+				throw new ToolException("The world can't be loaded because of invalid XML. The first error usually causes the others. Use stop_game, fix it (install_mod) and start again:\n" + Reports.Errors(new() { ["errors"] = new JsonArray([broken[0]]) }));
 			// The menu is still there for a moment after the start
 			failed = (bool)status["atMainMenu"]! ? failed + 1 : 0;
 			if (failed > 5) throw new ToolException("The world was not started:\n" + Reports.Errors(await GameConnection.Send("errors", null, cancellation)));
-			if (DateTime.UtcNow > end) throw new ToolException("The world was not ready within 8 minutes. Look at a screenshot, a window may need an answer");
+			if (DateTime.UtcNow > end) throw new ToolException("The world was not ready within 8 minutes. Look at a screenshot, a window may need an answer. Errors since then:\n" + Reports.Errors(errors));
 		}
 	}
 

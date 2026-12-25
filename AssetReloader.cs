@@ -13,7 +13,7 @@ namespace SevenDaysDevReload
 {
 	/// <summary>
 	/// Replaces an asset bundle while the game is running. Shaders, textures and meshes are switched for everything that is already loaded.
-	/// Prefabs only change for what is created from the bundle afterwards.
+	/// Prefabs are used for what is spawned or placed afterwards, for example entities.
 	/// </summary>
 	internal static class AssetReloader
 	{
@@ -108,6 +108,7 @@ namespace SevenDaysDevReload
 
 			var materials = ReplaceInMaterials(map);
 			ReplaceMeshes(map);
+			ReplacePrefabs(map, target);
 			var fields = new FieldReplacer(map, old, current).Run();
 			if (problem != null) throw new CommandException($"{name}: {problem}. The previous bundle is active again");
 
@@ -117,7 +118,17 @@ namespace SevenDaysDevReload
 			var removed = before.Keys.Where(key => !after.ContainsKey(key)).ToList();
 			if (removed.Count > 0) report.Add("  No longer in the bundle: " + string.Join(", ", removed.Take(10)));
 			var prefabs = before.Values.OfType<GameObject>().Count();
-			if (prefabs > 0) report.Add($"  {prefabs} prefabs: only objects that are created from the bundle from now on use the new ones, models the game has cached need a restart");
+			if (prefabs > 0) report.Add($"  {prefabs} prefabs: used for everything that is spawned or placed from now on");
+			var classes = EntityClass.list.Dict.Values.Where(entityClass => new[] { entityClass.prefabPath, entityClass.meshPath }.Any(asset => IsIn(asset, target))).ToList();
+			if (classes.Count > 0)
+			{
+				report.Add("  Entity classes with this bundle: " + string.Join(", ", classes.Select(entityClass => entityClass.entityClassName).Take(20)));
+				foreach (var entityClass in classes)
+					foreach (var asset in new[] { entityClass.prefabPath, entityClass.meshPath })
+						if (IsIn(asset, target) && DataLoader.LoadAsset<GameObject>(asset) == null) report.Add($"Warning: {entityClass.entityClassName} can't be spawned, there is no '{asset}' in the new bundle");
+				var spawned = GameManager.Instance.World?.Entities.list.Where(entity => classes.Contains(entity.EntityClass)).Select(entity => entity.entityId).ToList();
+				if (spawned?.Count > 0) report.Add("  Already spawned with the old prefab, spawn them again to see the new one: " + string.Join(", ", spawned.Take(20)));
+			}
 			if (before.Values.Any(asset => asset is Material)) report.Add("  Materials in use keep their values (colors, numbers), only their shader and textures were switched");
 
 			before = after = null;
@@ -195,13 +206,40 @@ namespace SevenDaysDevReload
 			return count;
 		}
 
+		/// <summary>Not for skinned meshes and entities: a new mesh does not fit to the bones and colliders of the old prefab</summary>
 		static void ReplaceMeshes(Dictionary<Object, Object> map)
 		{
 			if (!map.Keys.Any(key => key is Mesh)) return;
 			foreach (var filter in Resources.FindObjectsOfTypeAll<MeshFilter>())
-				if (filter.sharedMesh != null && map.TryGetValue(filter.sharedMesh, out var mesh)) filter.sharedMesh = (Mesh)mesh;
-			foreach (var renderer in Resources.FindObjectsOfTypeAll<SkinnedMeshRenderer>())
-				if (renderer.sharedMesh != null && map.TryGetValue(renderer.sharedMesh, out var mesh) && ((Mesh)mesh).bindposes.Length == renderer.sharedMesh.bindposes.Length) renderer.sharedMesh = (Mesh)mesh;
+				if (filter.sharedMesh != null && map.TryGetValue(filter.sharedMesh, out var mesh) && filter.GetComponentInParent<Entity>() == null) filter.sharedMesh = (Mesh)mesh;
+		}
+
+		static bool IsIn(string asset, string bundle)
+		{
+			if (string.IsNullOrEmpty(asset)) return false;
+			var identifier = DataLoader.ParseDataPathIdentifier(asset);
+			return identifier.IsBundle && Normalize(identifier.BundlePath).EqualsCaseInsensitive(bundle);
+		}
+
+		/// <summary>Entities load their prefab each time they are spawned, but the game keeps these</summary>
+		static void ReplacePrefabs(Dictionary<Object, Object> map, string target)
+		{
+			Transform New(Transform old) => old != null && map.TryGetValue(old.gameObject, out var prefab) ? ((GameObject)prefab).transform : null;
+
+			foreach (var entityClass in EntityClass.list.Dict.Values)
+				if (New(entityClass.meshFP) is { } arms) entityClass.meshFP = arms;
+			foreach (var id in ParticleEffect.loadedTs.Keys.ToList())
+				if (New(ParticleEffect.loadedTs[id]) is { } particles) ParticleEffect.loadedTs[id] = particles;
+			// Models of blocks. By path, because an earlier version of the bundle may not have contained the model
+			var models = new HashSet<string>();
+			foreach (var shape in Block.list.Where(block => block != null).Select(block => block.shape).OfType<BlockShapeModelEntity>())
+				if (IsIn(shape.modelNameWithPath, target) && models.Add(shape.modelName) && GameObjectPool.Instance.pool.TryGetValue(shape.modelName, out var item))
+				{
+					foreach (var unused in item.objs)
+						if (unused != null) GameObjectPool.Instance.DestroyObject(unused);
+					item.objs.Clear();
+					if (item.loadCallback() is Transform model && model != null) GameObjectPool.Instance.setItemPrefab(item, model.gameObject);
+				}
 		}
 
 		/// <summary>Mods usually keep their shaders and bundles in fields. Looks through everything that is reachable from the classes of mods</summary>
