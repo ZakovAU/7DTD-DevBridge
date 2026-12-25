@@ -4,7 +4,7 @@ namespace DevReloadMcp;
 
 public static class Watcher
 {
-	static readonly string[] extensions = [".cs", ".csproj", ".xml", ".csv"];
+	static readonly string[] extensions = [".cs", ".csproj", ".xml", ".csv", ".png", ".jpg", ".tga", ".unity3d", ".bundle", ".assetbundle"];
 
 	public static async Task<bool> Apply(string project, string? mod, CancellationToken cancellation)
 	{

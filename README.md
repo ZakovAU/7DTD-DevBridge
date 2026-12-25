@@ -4,7 +4,8 @@ Development mod for 7 Days to Die. While a game is running it can
 
 - switch the Harmony patches of a mod to a new build of its DLL (`reloadmod`)
 - reload XML configs, **including the `Config/*.xml` patches of mods** (`reloadxml`)
-- build a mod project and apply changed `.cs` and XML files, on request of an agent (MCP server) or whenever a file is saved (`watch`)
+- replace asset bundles (shaders, textures) and icons
+- build a mod project and apply changed `.cs`, XML and asset files, on request of an agent (MCP server) or whenever a file is saved (`watch`)
 - give an agent control over the game: start it, open a test world, move, spawn, press keys, take screenshots, run C# code, search the game code (MCP server)
 - experimental: update the changed methods of the running mod and keep its data (`reloadmod MyMod update`)
 
@@ -60,7 +61,7 @@ Make a backup first. `reloadxml` also works with the HarmonyX version of the gam
 | `reloadxml items localization` | only these (and what depends on them) |
 | `reloadxml blocks` | blocks and shapes, only on request |
 | `reloadxml items force` | continue even if items or blocks no longer exist |
-| `reloadxml entityclasses sounds windows` | more files, only on request or if they changed: entityclasses, entitygroups, gamestages, dialogs, sounds, utilityai, spawning, and the XUi files |
+| `reloadxml entityclasses sounds windows` | more files, only on request or if they changed: entityclasses, entitygroups, gamestages, dialogs, sounds, utilityai, spawning, quests, and the XUi files |
 | `reloadxml list` | what can be reloaded |
 
 From code: `XmlReloader.Reload(names, allowRemoval)`, on the main thread.
@@ -69,7 +70,22 @@ From code: `XmlReloader.Reload(names, allowRemoval)`, on the main thread.
 - Existing items and blocks keep their numeric ids, so inventories stay correct.
 - Only for the host, with no other players connected.
 - Entities that already exist keep the values they were created with.
-- Still needs a restart: new mod folders, new icons/assets, quests, biomes.
+- Active quests keep the old version. Remove and start them again to test changes (`removequest`, `givequest`).
+- Still needs a restart: new mod folders, biomes.
+
+## Asset bundles and icons
+
+`apply_changes` and `watch` compare all folders of the project that belong to the mod (such as `Resources` and `UIAtlases`) with the installed mod and replace what changed.
+
+- **Shaders and textures** are switched in every material that is in use, also in copies made at runtime. Values, keywords and the render queue of the materials stay.
+  This also works for bundles a mod loads itself with `AssetBundle.LoadFromFile`.
+- Fields of mod classes that refer to assets of the bundle, or to the bundle itself, get the new ones. Not found: local variables, captured variables, native plugins,
+  and global textures or buffers set with `Shader.SetGlobal...`.
+- Materials in use don't get changed colors or numbers from the bundle, only materials that are loaded afterwards.
+- Prefabs only change for objects created from the bundle afterwards. The game caches many models, these need a restart.
+- Bundles with scenes can't be replaced. If a new bundle can't be loaded, the previous one is used again.
+- **Icons** in `UIAtlases` change right away. If icons were added or removed, the UI is built again.
+- Tested with shaders, textures, materials and item icons. Meshes and prefabs are not tested yet.
 
 ## MCP server and watch mode
 
@@ -84,7 +100,7 @@ The usual way of working: `create_mod` → edit → `install_mod` → `start_gam
 | `search_code`, `decompile`, `find_usages` | read the code of the game, also without a running game |
 | `create_mod`, `install_mod` | new mod project (code or only XML); build a mod into the test profile |
 | `start_game`, `stop_game`, `open_world`, `close_world` | the game with the test profile, see below |
-| `apply_changes` | after editing `.cs` or XML files: build, switch the patches, reload changed XML, return compiler and game errors. `keepState` uses `update` (experimental) |
+| `apply_changes` | after changing code, XML, bundles or icons: build, switch the patches, reload what changed, return compiler and game errors. `keepState` uses `update` (experimental) |
 | `reload_mod`, `reload_patch`, `rollback`, `reload_xml` | like the console commands, `reload_xml` by default only for changed files |
 | `game_status`, `list_patches`, `recent_errors`, `read_log` | information about the running game |
 | `get_state`, `find_objects`, `query_xml`, `screenshot` | world, player, inventory, entities, blocks, XML after all patches, picture |

@@ -21,6 +21,7 @@ namespace SevenDaysDevReload
 			["find_objects"] = Now(FindObjects),
 			["teleport"] = Teleport,
 			["look_at"] = LookAt,
+			["reload_assets"] = ReloadAssets,
 			["move_to"] = MoveTo,
 			["press_key"] = PressKey,
 			["spawn"] = Now(Spawn),
@@ -295,6 +296,44 @@ namespace SevenDaysDevReload
 			}
 			for (var i = 0; i < 10; i++) yield return null;
 			response["position"] = Json(player.position);
+		}
+
+		static IEnumerator ReloadAssets(JObject request, JObject response)
+		{
+			var report = new JArray();
+			response["report"] = report;
+			var problems = new JArray();
+			response["problems"] = problems;
+			foreach (var bundle in request["bundles"] ?? new JArray())
+			{
+				var steps = AssetReloader.Reload((string)bundle["source"], (string)bundle["target"], report);
+				while (true)
+				{
+					// One broken bundle does not stop the others
+					try
+					{
+						if (!steps.MoveNext()) break;
+					}
+					catch (CommandException ex)
+					{
+						problems.Add(ex.Message);
+						break;
+					}
+					yield return steps.Current;
+				}
+			}
+			if (GameManager.IsDedicatedServer) yield break;
+			var rebuild = false;
+			foreach (var folder in request["icons"] ?? new JArray())
+				try
+				{
+					rebuild |= IconReloader.Reload((string)folder, report);
+				}
+				catch (CommandException ex)
+				{
+					problems.Add(ex.Message);
+				}
+			if (rebuild && IsReady) XmlReloader.ReloadUi();
 		}
 
 		static IEnumerator LookAt(JObject request, JObject response)

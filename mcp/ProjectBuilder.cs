@@ -45,16 +45,23 @@ public static partial class ProjectBuilder
 			var modPath = (string)mod["path"]!;
 			var errorCount = (int)status["errorCount"]!;
 
+			string? output = null;
 			if (project != null)
 			{
-				var output = OutputFolder(project);
+				output = OutputFolder(project);
 				var watch = Stopwatch.StartNew();
 				var (built, diagnostics) = await Build(project, output, configuration, cancellation);
 				if (!built) return (false, "BUILD FAILED, the game was not changed\n" + diagnostics);
 				_ = report.AppendLine($"Build OK ({watch.ElapsedMilliseconds} ms)");
 				if (diagnostics.Length > 0) _ = report.AppendLine(diagnostics);
+			}
 
-				CopyBuild(output, Path.Combine(modPath, "HotReload"), mod["assemblies"]!.AsArray().Select(name => (string)name!));
+			// New code and XML can already refer to them
+			var success = await AssetSync.Apply(folder, modPath, report, cancellation);
+
+			if (project != null)
+			{
+				CopyBuild(output!, Path.Combine(modPath, "HotReload"), mod["assemblies"]!.AsArray().Select(name => (string)name!));
 				var arguments = new JsonObject { ["mod"] = (string)mod["name"]! };
 				if (patchClass != null) arguments["class"] = patchClass;
 				var result = await GameConnection.Send(keepState ? "update_mod" : "reload_mod", arguments, cancellation);
@@ -64,11 +71,10 @@ public static partial class ProjectBuilder
 			}
 
 			foreach (var file in CopyConfig(Path.Combine(folder, "Config"), Path.Combine(modPath, "Config"))) _ = report.AppendLine(file);
-			var success = true;
 			if ((bool)status["worldRunning"]!)
 			{
 				var xml = await GameConnection.Send("reload_xml", null, cancellation);
-				success = (bool)xml["success"]!;
+				success &= (bool)xml["success"]!;
 				_ = report.AppendLine(Reports.Xml(xml));
 			}
 			else

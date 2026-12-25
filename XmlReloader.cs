@@ -50,7 +50,7 @@ namespace SevenDaysDevReload
 
 		// The game does not offer to reload these, but nothing keeps references to their old data that matter:
 		// they are looked up by name or id whenever they are used
-		static readonly HashSet<string> alsoReloadable = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "entityclasses", "entitygroups", "gamestages", "dialogs", "sounds", "utilityai", "spawning" };
+		static readonly HashSet<string> alsoReloadable = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "entityclasses", "entitygroups", "gamestages", "dialogs", "sounds", "utilityai", "spawning", "quests" };
 
 		public static IEnumerable<string> Reloadable => WorldStaticData.xmlsToLoad.Where(info => info.AllowReloadDuringGame || alsoReloadable.Contains(info.XmlName)).Select(info => info.XmlName)
 			.Concat(GameManager.IsDedicatedServer ? new string[0] : uiFiles);
@@ -176,7 +176,8 @@ namespace SevenDaysDevReload
 				_ = Fail(result, $"The current data is already damaged ('{invalid}' has no valid id), restart the game WITHOUT saving");
 				return;
 			}
-			var questItems = selected.Contains("items") ? IdPinning.QuestItems() : new List<ItemClass>();
+			// quests.xml creates them itself
+			var questItems = selected.Contains("items") && !selected.Contains("quests") ? IdPinning.QuestItems() : new List<ItemClass>();
 			string failure = null;
 			IdPinning.Begin();
 			try
@@ -221,6 +222,12 @@ namespace SevenDaysDevReload
 			}
 
 			foreach (var entity in GameManager.Instance.World.Entities.list.ToArray()) entity.OnXMLChanged();
+			if (result.Success && selected.Contains("quests"))
+			{
+				var active = GameManager.Instance.World.Players.list.SelectMany(player => player.QuestJournal.quests)
+					.Where(quest => quest.CurrentState == Quest.QuestState.InProgress || quest.CurrentState == Quest.QuestState.ReadyForTurnIn).Select(quest => quest.ID).Distinct().ToList();
+				if (active.Count > 0) result.Problems.Add(WarningPrefix + "Active quests keep the old version, remove and start them again to test changes: " + string.Join(", ", active));
+			}
 
 			if (ui.Count == 0 || !result.Success) return;
 			var before = result.Problems.Count;

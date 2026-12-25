@@ -20,6 +20,10 @@ public static partial class ModInstaller
 		return File.Exists(file) ? (string?)XDocument.Load(file).Descendants("Name").FirstOrDefault()?.Attribute("value") : null;
 	}
 
+	/// <summary>The folders of a project that belong to the finished mod</summary>
+	public static IEnumerable<string> ContentFolders(string folder) => Directory.GetDirectories(folder).Where(content =>
+		!Path.GetFileName(content).StartsWith('.') && !notContent.Contains(Path.GetFileName(content)) && !Directory.EnumerateFiles(content, "*.cs", SearchOption.AllDirectories).Any());
+
 	public static async Task<string> Install(string path, string configuration, CancellationToken cancellation)
 	{
 		var project = ProjectBuilder.FindProject(path);
@@ -50,12 +54,10 @@ public static partial class ModInstaller
 		File.WriteAllText(Path.Combine(target, Marker), "Installed by SevenDaysDevReload from " + folder);
 		File.Copy(Path.Combine(folder, "ModInfo.xml"), Path.Combine(target, "ModInfo.xml"), true);
 		var copied = new List<string> { "ModInfo.xml" };
-		foreach (var content in Directory.GetDirectories(folder))
+		foreach (var content in ContentFolders(folder))
 		{
-			var contentName = Path.GetFileName(content);
-			if (contentName.StartsWith('.') || notContent.Contains(contentName) || Directory.EnumerateFiles(content, "*.cs", SearchOption.AllDirectories).Any()) continue;
-			GameLauncher.CopyFolder(content, Path.Combine(target, contentName));
-			copied.Add(contentName + "/");
+			GameLauncher.CopyFolder(content, Path.Combine(target, Path.GetFileName(content)));
+			copied.Add(Path.GetFileName(content) + "/");
 		}
 		if (project != null)
 		{
@@ -108,7 +110,7 @@ public static partial class ModInstaller
 			  </PropertyGroup>
 			  <ItemGroup>
 			    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-			    <Reference Include="$(Managed)\Assembly-CSharp*.dll;$(Managed)\LogLibrary.dll;$(Managed)\UnityEngine*.dll;$(Managed)\netstandard.dll" Private="false" />
+			    <Reference Include="$(Managed)\Assembly-CSharp*.dll;$(Managed)\LogLibrary.dll;$(Managed)\UnityEngine*.dll;$(Managed)\Unity.Addressables.dll;$(Managed)\Unity.ResourceManager.dll;$(Managed)\NGUI.dll;$(Managed)\InControl.dll;$(Managed)\netstandard.dll" Private="false" />
 			    <Reference Include="$(GameDir)\Mods\0_TFP_Harmony\0Harmony.dll" Private="false" />
 			  </ItemGroup>
 			</Project>
