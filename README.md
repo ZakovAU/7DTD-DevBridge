@@ -41,6 +41,7 @@ Compares the new build with the one that is running and replaces only the change
 Static fields, existing objects, event handlers and components keep working with their data and use the new code. `rollback` works too.
 
 - Refused, with the reason: changes of existing classes that need a different memory layout or method table, such as new instance fields or new overrides.
+  Also changed methods with several `catch` blocks for one `try`, or with `catch when`: Harmony changes their behavior when they have a transpiler. A normal reload is possible.
   Nothing is changed then.
 - New classes, static fields and normal methods are possible. Changed initial values of existing static fields are only used after a restart.
 - Coroutines and lambdas that are already running can finish with the old code.

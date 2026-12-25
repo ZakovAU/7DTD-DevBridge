@@ -39,6 +39,8 @@ namespace SevenDaysDevReload
 			FindNewTypes();
 			foreach (var type in newTypes.Values) Compare(type);
 			FindCallers();
+			foreach (var method in Changed.Concat(Added).Where(HasSpecialCatch))
+				Problems.Add($"{ReflectionName(method.DeclaringType)}.{method.Name} has several catch blocks for one try, or \"catch when\"");
 			RemovedPatchClasses.AddRange(oldTypes.Values.Where(type => IsPatchClass(type) && !newTypes.ContainsKey(type.FullName)).Select(ReflectionName));
 		}
 
@@ -242,9 +244,9 @@ namespace SevenDaysDevReload
 				{
 					if (!method.Body.Instructions.Any(i => i.Operand is MethodReference called && Inlined.Contains(called.FullName))) continue;
 					_ = candidates.Remove(method);
-					if (IsGeneric(method))
+					if (IsGeneric(method) || HasSpecialCatch(method))
 					{
-						Notes.Add($"{ReflectionName(method.DeclaringType)}.{method.Name} is generic and may keep using old versions of small methods");
+						Notes.Add($"{ReflectionName(method.DeclaringType)}.{method.Name} {(IsGeneric(method) ? "is generic" : "has several catch blocks or \"catch when\"")} and may keep using old versions of small methods");
 						continue;
 					}
 					Callers.Add(method);
@@ -253,6 +255,10 @@ namespace SevenDaysDevReload
 				}
 			} while (found);
 		}
+
+		/// <summary>Harmony doesn't keep the behavior of these when a method has a transpiler</summary>
+		static bool HasSpecialCatch(MethodDefinition method) => method.HasBody && (method.Body.ExceptionHandlers.Any(handler => handler.HandlerType == ExceptionHandlerType.Filter)
+			|| method.Body.ExceptionHandlers.GroupBy(handler => (handler.TryStart, handler.TryEnd)).Any(group => group.Count() > 1));
 
 		static bool IsGeneric(MethodDefinition method)
 		{
