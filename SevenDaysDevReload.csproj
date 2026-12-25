@@ -22,6 +22,8 @@
     <Reference Include="$(Managed)\UnityEngine.AssetBundleModule.dll" Private="false" />
     <Reference Include="$(Managed)\NGUI.dll" Private="false" />
     <Reference Include="$(Managed)\Unity.Addressables.dll" Private="false" />
+    <Reference Include="$(Managed)\Unity.Animation.Rigging.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.AnimationModule.dll" Private="false" />
     <Reference Include="$(Managed)\Unity.ResourceManager.dll" Private="false" />
     <Reference Include="$(Managed)\UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="$(Managed)\netstandard.dll" Private="false" />

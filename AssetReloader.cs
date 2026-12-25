@@ -110,11 +110,15 @@ namespace SevenDaysDevReload
 			ReplaceMeshes(map);
 			ReplacePrefabs(map, target);
 			var fields = new FieldReplacer(map, old, current).Run();
+			var animations = new JArray();
+			AnimationReloader.Replace(map, animations);
+			AnimationReloader.RebuildEquipment(asset => IsIn(asset, target), animations);
 			if (problem != null) throw new CommandException($"{name}: {problem}. The previous bundle is active again");
 
 			var unsupported = after.Values.OfType<Shader>().Where(shader => !shader.isSupported).Select(shader => shader.name).ToList();
 			if (unsupported.Count > 0) report.Add("Warning: These shaders have errors or don't support this graphics card: " + string.Join(", ", unsupported));
 			report.Add($"{name}: replaced. {map.Keys.Count(key => key is Shader)} shaders, {map.Keys.Count(key => key is Texture)} textures, {map.Keys.Count(key => key is Mesh)} meshes; {materials} materials in use and {fields} references in mods were switched");
+			foreach (var line in animations) report.Add(line);
 			var removed = before.Keys.Where(key => !after.ContainsKey(key)).ToList();
 			if (removed.Count > 0) report.Add("  No longer in the bundle: " + string.Join(", ", removed.Take(10)));
 			var prefabs = before.Values.OfType<GameObject>().Count();
@@ -174,6 +178,14 @@ namespace SevenDaysDevReload
 				AddAll(root => root.GetComponentsInChildren<Renderer>(true).SelectMany(renderer => renderer.sharedMaterials));
 				AddAll(root => root.GetComponentsInChildren<MeshFilter>(true).Select(filter => filter.sharedMesh));
 				AddAll(root => root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(renderer => renderer.sharedMesh));
+				AddAll(root => root.GetComponentsInChildren<Animator>(true).Select(animator => animator.runtimeAnimatorController));
+				AddAll(root => root.GetComponentsInChildren<Animation>(true).SelectMany(animation => animation.Cast<AnimationState>().Select(state => state.clip)));
+			}
+			else if (old is RuntimeAnimatorController oldController)
+			{
+				var clips = ((RuntimeAnimatorController)current).animationClips.Where(clip => clip != null).GroupBy(clip => clip.name).ToDictionary(group => group.Key, group => group.First());
+				foreach (var clip in oldController.animationClips)
+					if (clip != null && clips.TryGetValue(clip.name, out var other)) AddPair(map, clip, other);
 			}
 		}
 
@@ -226,8 +238,6 @@ namespace SevenDaysDevReload
 		{
 			Transform New(Transform old) => old != null && map.TryGetValue(old.gameObject, out var prefab) ? ((GameObject)prefab).transform : null;
 
-			foreach (var entityClass in EntityClass.list.Dict.Values)
-				if (New(entityClass.meshFP) is { } arms) entityClass.meshFP = arms;
 			foreach (var id in ParticleEffect.loadedTs.Keys.ToList())
 				if (New(ParticleEffect.loadedTs[id]) is { } particles) ParticleEffect.loadedTs[id] = particles;
 			// Models of blocks. By path, because an earlier version of the bundle may not have contained the model

@@ -86,7 +86,22 @@ From code: `XmlReloader.Reload(names, allowRemoval)`, on the main thread.
   lists the ids of these entities. It also warns if an entity class refers to a prefab that is no longer in the bundle.
 - Bundles with scenes can't be replaced. If a new bundle can't be loaded, the previous one is used again.
 - **Icons** in `UIAtlases` change right away. If icons were added or removed, the UI is built again.
-- Tested with shaders, textures, materials, item icons, and prefabs of entities and blocks. Not tested: particle effects, first person arms, static meshes.
+- Tested with shaders, textures, materials, item icons, and prefabs of entities and blocks. Not tested: particle effects, static meshes, third person and
+  zombie animations.
+
+### Animations and first person arms
+
+New versions of animation clips and animator controllers are switched in everything that plays them, including the first person arms. The animators continue at the same
+state, time and parameters. Works with `AnimatorOverrideController`s that the mod creates, controllers from the bundle, and `Animation` components.
+Items in the hand and worn equipment are created again if their XML refers to the bundle, for example with `Meshfile`.
+
+- The game always uses its own controller for the arms. A mod has to add its clips to it, for example with a postfix for the getter of `SDCSUtils.FPAnimController`
+  that returns an `AnimatorOverrideController`.
+- The arms are a generic rig (`baseRigFP`), clips move the bones by path. The hands follow inverse kinematics: animate `Origin/IKWeapon` and its children `IKHandR` and
+  `IKHandL` to move them, rotating only the arm bones is not visible at the hands.
+- Clips are matched by name. A renamed clip is a new one, the old one stays active until the mod loads the new one.
+- Clips that a mod plays with Unity's `Playables` can't be found. They change when the mod creates its graph again.
+- The base rig of the arms itself (`baseRigFPPrefab`) needs a restart if a mod replaces it.
 
 To iterate in Unity, build the bundle into the project folder of the mod while `DevReloadMcp.exe watch <mod folder>` is running, then spawn the entity again.
 Put this in an `Editor` folder of the Unity project (same version as the game, 2022.3.62):
