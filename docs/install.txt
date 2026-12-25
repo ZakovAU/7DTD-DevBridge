@@ -1,15 +1,58 @@
 7DTD DevBridge
 ==============
 
-Reloads your 7 Days to Die mod while the game is running.
-https://github.com/ZakovAU/7DTD-DevBridge
+Reloads your 7 Days to Die mod while the game is running: code, XML, icons and
+asset bundles. It also has an MCP server, so a coding agent can build your mod,
+start a test game and try it.
 
-This is a development tool. Don't install it on a public server.
+This is a development tool. Don't install it on a public server and don't ship
+it with your mod.
 
-Installing it in your game
---------------------------
+What's in here
+--------------
 
-1. Close the game. EAC has to be off when you start it again.
+Mods\DevBridge   The mod for the game
+Harmony          Our version of the game's 0Harmony.dll
+McpServer        The MCP server, and "watch" to reload when you save a file
+docs             harmony.md: why there is another Harmony, what we changed
+                 reference.md: everything that can be reloaded, and the limits
+source           The source of DevBridge, and our changes to HarmonyX
+
+You need
+--------
+
+- Windows and the Steam version of the game, 3.5
+- The .NET 10 SDK: https://dotnet.microsoft.com/download
+
+Unpack the whole zip to a folder of its own, not into the game folder, and keep
+the folders together. There is no .exe, everything is started with "dotnet".
+
+A) With an agent
+----------------
+
+You don't have to change anything in your game for this. Test games run in
+their own profile with separate saves, settings and mods, and only that profile
+gets our Harmony. Mods in the game's own Mods folder are loaded too.
+
+1. Add the server to your agent. For Claude Code:
+
+   claude mcp add 7dtd -- dotnet "C:\path\to\DevBridge\McpServer\DevBridgeMcp.dll"
+
+   Other agents: the command is "dotnet", the argument is the path to
+   DevBridgeMcp.dll.
+
+2. Start Steam and close the game if it is open.
+
+3. Ask the agent for something like "make a new 7 Days to Die mod in
+   C:\Mods\MyTest that makes wood stack to 1000, start the game and check it".
+   Or give it the folder of a mod you already have.
+
+The first start shows the game's license agreement, which you answer yourself.
+
+B) Without an agent, in your own game
+-------------------------------------
+
+1. Close the game. Make a backup of your save, or use a new one.
 
 2. Copy the folder Mods\DevBridge into the Mods folder of the game.
 
@@ -18,19 +61,36 @@ Installing it in your game
    BACK UP 0Harmony.dll to a folder outside of Mods.
    Replace it with Harmony\0Harmony.dll from this zip.
    Leave all other files in that folder as they are.
+   Without this step you can still reload XML, icons and asset bundles.
 
-Without step 3 you can still reload XML, icons and asset bundles.
+4. Install your mod like always, start the game without EAC and load the save.
 
-To go back, copy your backup over the file again and delete Mods\DevBridge.
+5. Run this with the folder of your mod's project, then save a file in it:
+
+   dotnet McpServer\DevBridgeMcp.dll watch "C:\path\to\MyMod"
+
+In the console of the game there are also "reloadmod" and "reloadxml".
+
+Going back
+----------
+
+Copy your backup of 0Harmony.dll over the file again and delete Mods\DevBridge.
 If the backup is gone, delete 0Harmony.dll and let Steam verify the game files.
+If you used an agent: remove the server from it, and delete the folder
+%LOCALAPPDATA%\DevBridge, which has the test profile and its saves.
 
-Using it with an agent, or saving files and seeing them in the game
--------------------------------------------------------------------
+If something doesn't work
+-------------------------
 
-You need the MCP server for that, which you build from the source. In that
-case copy Harmony\0Harmony.dll into a folder named "harmony" in the source
-folder instead, your game files don't have to be changed. The README on
-GitHub has all the steps.
+"7 Days to Die was not found": set the environment variable DEVBRIDGE_GAME_DIR
+to the game folder.
+
+"The installed HarmonyX can't reload code": step B3 is missing, or a game update
+put the original file back.
+
+"You must install or update .NET": the .NET 10 SDK is missing.
+
+A game update brings a newer HarmonyX than 2.13.0: don't use our file with it.
 
 Why a different 0Harmony.dll?
 -----------------------------
@@ -38,8 +98,7 @@ Why a different 0Harmony.dll?
 The one from the game takes a patch off before it applies the new version. If
 the new one is broken, the old one is gone. This one swaps them in place and
 goes back if something fails. It is made from HarmonyX 2.13.0, the version that
-comes with the game. Don't use it if a game update brings a newer HarmonyX.
+comes with the game. Players of your mod don't need it.
 
-Players of your mod don't need any of this.
-
-HarmonyX and Harmony are under the MIT license, see the files in "Harmony".
+The licenses of HarmonyX and Harmony are in "Harmony", the ones of the libraries
+the server uses are in "McpServer".

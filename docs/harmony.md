@@ -24,11 +24,11 @@ Harmony is made for patches that are applied once when the game starts and then 
 
 New for code that uses Harmony: `PatchTransaction`, `Harmony.ReplacePatch`, `Harmony.ReplacePatchClass` and `Harmony.Reload`.
 
-How prefixes, postfixes, transpilers and finalizers work is not changed. Our file is built from the same version of the source as the game's, and the other DLLs in the folder stay as they are. The source is in the [`hot-reload-7dtd`](https://github.com/ZakovAU/HarmonyX/tree/hot-reload-7dtd) branch of our fork.
+How prefixes, postfixes, transpilers and finalizers work is not changed. Our file is built from the same version of the source as the game's, and the other DLLs in the folder stay as they are. The source is in the [`hot-reload-7dtd`](https://github.com/ZakovAU/HarmonyX/tree/hot-reload-7dtd) branch of our fork, and every release has the changes as a patch file in `source`.
 
 ## Installing it
 
-If an agent or `start_game` runs your test games, **you don't have to replace anything in the game**. Put the `0Harmony.dll` from the release into a folder called `harmony` inside the DevBridge project. It's only used in the separate test profile.
+If an agent or `start_game` runs your test games, **you don't have to replace anything in the game**. The server finds our `0Harmony.dll` in the `Harmony` folder of the release and only uses it in the separate test profile. If you built DevBridge from source, copy it into a folder called `harmony` inside the project.
 
 To reload code in your normal game:
 
@@ -56,6 +56,8 @@ An update can put the original file back, then you need to copy ours again. If t
 git clone -b hot-reload-7dtd https://github.com/ZakovAU/HarmonyX.git
 dotnet build HarmonyX/Harmony -c Release -f net452
 ```
+
+Without access to that branch, apply the patch file from the release to HarmonyX 2.13.0 (commit `ef84f6e4`).
 
 The result is `HarmonyX/Harmony/bin/Release/net452/0Harmony.dll`. If the `HarmonyX` folder is next to the DevBridge folder, it is found there without copying it. You don't need the other DLLs from that build.
 

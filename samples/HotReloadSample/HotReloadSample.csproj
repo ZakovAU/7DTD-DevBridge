@@ -7,7 +7,7 @@
     <!-- Override with -p:GameDir=... if the game is installed somewhere else -->
     <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\7 Days To Die</GameDir>
     <Managed>$(GameDir)\7DaysToDie_Data\Managed</Managed>
-    <HarmonyDir Condition="'$(HarmonyDir)' == ''">..\..\..\HarmonyX\Harmony\bin\Release\net452</HarmonyDir>
+    <HarmonyDir Condition="'$(HarmonyDir)' == ''">$(GameDir)\Mods\0_TFP_Harmony</HarmonyDir>
     <OutputPath>bin\HotReloadSample</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
@@ -18,7 +18,6 @@
     <Reference Include="$(Managed)\Noemax.GZip.dll" Private="false" />
     <Reference Include="$(Managed)\UnityEngine.dll" Private="false" />
     <Reference Include="$(Managed)\UnityEngine.CoreModule.dll" Private="false" />
-    <!-- Build HarmonyX (branch hot-reload) first: dotnet build Harmony -c Release -f net452 -->
     <Reference Include="$(HarmonyDir)\0Harmony.dll" Private="false" />
     <Reference Include="$(HarmonyDir)\Mono.Cecil.dll" Private="false" />
     <Reference Include="System.Xml.Linq" />

@@ -39,15 +39,22 @@ public static partial class GameFiles
 		new[] { "7DaysToDie_Data", "7DaysToDieServer_Data" }.Select(data => Path.Combine(gameFolder, data, "Managed")).FirstOrDefault(Directory.Exists)
 			?? throw new ToolException($"There are no game DLLs in '{gameFolder}'");
 
-	/// <summary>The folder of the reload mod's project</summary>
+	/// <summary>The folder of the project, or of an unpacked release</summary>
 	public static string ProjectFolder()
 	{
 		for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
-			if (File.Exists(Path.Combine(folder.FullName, "DevBridge.csproj"))) return folder.FullName;
-		throw new ToolException("This program has to stay in the folder of the DevBridge project");
+			if (File.Exists(Path.Combine(folder.FullName, "DevBridge.csproj")) || File.Exists(Path.Combine(folder.FullName, ReleasedMod, "DevBridge.dll"))) return folder.FullName;
+		throw new ToolException("DevBridge.dll was not found. The McpServer folder has to stay next to the Mods and Harmony folders of the DevBridge release");
 	}
 
-	const string HarmonyHelp = "See docs/harmony.md: put the 0Harmony.dll of a DevBridge release into the 'harmony' folder of this project";
+	static readonly string ReleasedMod = Path.Combine("Mods", "DevBridge");
+
+	/// <summary>The folder with the reload mod, built from source or from a release</summary>
+	public static string ReloadMod() =>
+		new[] { Path.Combine("bin", "DevBridge"), ReleasedMod }.Select(mod => Path.Combine(ProjectFolder(), mod)).FirstOrDefault(mod => File.Exists(Path.Combine(mod, "DevBridge.dll")))
+			?? throw new ToolException("The reload mod is not built yet: dotnet build DevBridge.csproj -c Release");
+
+	const string HarmonyHelp = "See docs/harmony.md: the 0Harmony.dll of a DevBridge release has to be in the 'Harmony' folder of DevBridge";
 
 	/// <summary>Our 0Harmony.dll with hot reload support. DEVBRIDGE_HARMONY_DIR overrides where it is</summary>
 	public static string HarmonyFile(string game)
@@ -55,7 +62,7 @@ public static partial class GameFiles
 		var shipped = Path.Combine(game, "Mods", "0_TFP_Harmony", "0Harmony.dll");
 		var folders = Environment.GetEnvironmentVariable("DEVBRIDGE_HARMONY_DIR") is { Length: > 0 } wanted ? [wanted] : new[]
 		{
-			Path.Combine(ProjectFolder(), "harmony"),
+			Path.Combine(ProjectFolder(), "Harmony"),
 			Path.GetFullPath(Path.Combine(ProjectFolder(), "..", "HarmonyX", "Harmony", "bin", "Release", "net452")),
 			Path.GetDirectoryName(shipped)!
 		};

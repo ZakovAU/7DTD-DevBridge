@@ -68,8 +68,7 @@ public static class GameLauncher
 	static void PrepareProfile(string game)
 	{
 		var harmony = GameFiles.HarmonyFile(game);
-		var mod = Path.Combine(GameFiles.ProjectFolder(), "bin", "DevBridge");
-		if (!File.Exists(Path.Combine(mod, "DevBridge.dll"))) throw new ToolException("The reload mod is not built yet: dotnet build DevBridge.csproj -c Release");
+		var mod = GameFiles.ReloadMod();
 
 		const string harmonyMod = "0_TFP_Harmony";
 		CopyFolder(Path.Combine(game, "Mods", harmonyMod), Path.Combine(ModsFolder, harmonyMod));

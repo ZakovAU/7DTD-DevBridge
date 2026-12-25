@@ -29,34 +29,24 @@ You don't need it for XML, icons and asset bundles, and your players don't need 
 
 You need Windows, the Steam version of the game and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
-1. Clone this repository. Then get the zip from the latest [release](https://github.com/ZakovAU/7DTD-DevBridge/releases) and copy its `Harmony/0Harmony.dll` into a new folder called `harmony` in the repository. If you'd rather not use a DLL from us, you can [build it yourself](docs/harmony.md#building-it-yourself).
+1. Download the zip from the latest [release](https://github.com/ZakovAU/7DTD-DevBridge/releases) and unpack it to a folder of its own, not into the game folder. Keep the folders in it together.
 
-2. Build the mod and the MCP server.
-
-   ```
-   cd 7DTD-DevBridge
-   dotnet build DevBridge.csproj -c Release
-   dotnet build mcp -c Release
-   ```
-
-   If the game isn't in the default Steam folder, add `"-p:GameDir=D:\Games\7 Days To Die"` to the first build, and set the environment variable `DEVBRIDGE_GAME_DIR` to the same folder.
-
-3. Add the server to your agent. For Claude Code:
+2. Add the server to your agent. For Claude Code:
 
    ```
-   claude mcp add 7dtd -- dotnet C:\path\to\7DTD-DevBridge\mcp\bin\Release\net10.0\DevBridgeMcp.dll
+   claude mcp add 7dtd -- dotnet "C:\path\to\DevBridge\McpServer\DevBridgeMcp.dll"
    ```
 
-4. Start Steam, then ask the agent to make a mod and try it in the game. The first start shows the game's license agreement, which you have to answer yourself.
+3. Start Steam, then ask the agent to make a mod and try it in the game. The first start shows the game's license agreement, which you have to answer yourself.
 
-You don't have to copy anything into the game folder. Test games run in their own profile with separate saves, settings and mods, so your normal game stays as it is. Mods that are already in the game's `Mods` folder are loaded as well.
+You don't have to copy anything into the game folder. Test games run in their own profile with separate saves, settings and mods, so your normal game stays as it is. If the game isn't found, set the environment variable `DEVBRIDGE_GAME_DIR` to its folder. Mods that are already in the game's `Mods` folder are loaded as well.
 
 ## Working without an agent
 
 `watch` builds your mod and updates the running game every time you save a file:
 
 ```
-dotnet mcp/bin/Release/net10.0/DevBridgeMcp.dll watch C:\path\to\MyMod
+dotnet McpServer/DevBridgeMcp.dll watch C:\path\to\MyMod
 ```
 
 Use `apply` instead of `watch` to do it once.
@@ -72,6 +62,17 @@ You also get two console commands, `reloadmod` and `reloadxml`.
 ## Iterating on assets in Unity
 
 Build your bundle straight into the mod's `Resources` folder while `watch` is running. Entities show the new version the next time you spawn them. Animations change right away, even on the arms you are looking at. There is a small editor script for this, and some notes on how the first person arms work, in the [reference](docs/reference.md#asset-bundles-and-icons).
+
+## Building from source
+
+Clone this repository and copy `Harmony/0Harmony.dll` from a release into a new folder called `harmony` in it, or [build that one yourself](docs/harmony.md#building-it-yourself) too. Then:
+
+```
+dotnet build DevBridge.csproj -c Release
+dotnet build mcp -c Release
+```
+
+If the game isn't in the default Steam folder, add `"-p:GameDir=D:\Games\7 Days To Die"` to the first build. The server is then `mcp/bin/Release/net10.0/DevBridgeMcp.dll`. `make-release.ps1` creates the zip.
 
 ## What it does on your computer
 

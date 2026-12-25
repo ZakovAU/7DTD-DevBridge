@@ -1,6 +1,6 @@
 # Reference
 
-The details of what can be reloaded, and the limits. For installation see the [README](../README.md).
+The details of what can be reloaded, and the limits. For installation see the README, or `INSTALL.txt` in a release.
 
 ## reloadmod
 
@@ -25,7 +25,7 @@ Only patches move to the new build:
 
 - Static fields start with their initial values. A single reloaded class also gets its own copy of the static fields of the whole mod.
 - Existing objects and components, event handlers, console commands and classes used by XML stay on the old build. A mod can handle this with
-  static methods `OnHotUnload()` and `OnHotReload(Assembly previous)` in its `IModApi` class, see [`samples/HotReloadSample`](../samples/HotReloadSample).
+  static methods `OnHotUnload()` and `OnHotReload(Assembly previous)` in its `IModApi` class, see `samples/HotReloadSample` in the source.
   These are not called when a single class is reloaded.
 - Patches of the mod on its own classes move to the classes of the new build, which nothing else uses yet. `update` doesn't have this problem.
 - Old builds stay in memory until the game is closed.

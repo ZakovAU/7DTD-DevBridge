@@ -5,6 +5,7 @@
     <UseAppHost>false</UseAppHost>
     <TargetFramework>net10.0</TargetFramework>
     <RollForward>Major</RollForward>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>

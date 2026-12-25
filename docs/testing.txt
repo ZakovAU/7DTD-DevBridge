@@ -1,0 +1,41 @@
+Testing DevBridge
+=================
+
+Thanks for trying this! It's a private test build, so please don't pass it on.
+The GitHub links in the docs don't work for you yet, everything you need is in
+this zip. Start with INSTALL.txt.
+
+So far it was only tested on one computer, mostly with small mods. The most
+useful thing you can do is use it with a real mod of yours, on a save you don't
+mind losing.
+
+Worth trying
+------------
+
+[ ] Was INSTALL.txt enough to get it running?
+[ ] Change a Harmony patch while the game runs. Is the new one used?
+[ ] Break a patch on purpose, for example with a wrong method name. The old
+    patches should stay active and you should get an error that helps
+[ ] Change XML: an item, a block, a recipe, a quest that isn't active
+[ ] Replace an icon or an asset bundle
+[ ] Reload many times in a row. Does it get slower, or stop working?
+[ ] Use it together with the other mods you normally have installed
+[ ] Agent: let it make a small mod from nothing and test it in the game
+
+Not tested by us at all: particle effects, static meshes, third person and
+zombie animations, custom armor meshes, other game versions than 3.5.
+
+Known limits are in docs\reference.md.
+
+What to send back
+-----------------
+
+- What you changed, what you expected and what happened
+- The game version, and roughly which other mods were installed
+- The output of "watch", or the answer of the tool the agent used
+- The log. Test games write it to
+  %LOCALAPPDATA%\DevBridge\profile\game.log
+  In your own game, use the normal log of the game.
+
+Logs contain your Windows user name in paths, and maybe other things you don't
+want to share. Have a look before you send them.
