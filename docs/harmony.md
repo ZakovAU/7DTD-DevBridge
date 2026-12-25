@@ -24,7 +24,7 @@ Harmony is made for patches that are applied once when the game starts and then 
 
 New for code that uses Harmony: `PatchTransaction`, `Harmony.ReplacePatch`, `Harmony.ReplacePatchClass` and `Harmony.Reload`.
 
-How prefixes, postfixes, transpilers and finalizers work is not changed. Our file is built from the same version of the source as the game's, and the other DLLs in the folder stay as they are. The source is in the [`hot-reload-7dtd`](https://github.com/ZakovAU/HarmonyX/tree/hot-reload-7dtd) branch of our fork, and every release has the changes as a patch file in `source`.
+How prefixes, postfixes, transpilers and finalizers work is not changed. Our file is built from the same version of the source as the game's, and the other DLLs in the folder stay as they are. Every release has the changes as a patch file in the `source` folder, so you can see exactly what is different.
 
 ## Installing it
 
@@ -52,12 +52,15 @@ An update can put the original file back, then you need to copy ours again. If t
 
 ## Building it yourself
 
-```
-git clone -b hot-reload-7dtd https://github.com/ZakovAU/HarmonyX.git
-dotnet build HarmonyX/Harmony -c Release -f net452
-```
+Our changes are a patch file in the `source` folder of every release. Apply it to HarmonyX 2.13.0:
 
-Without access to that branch, apply the patch file from the release to HarmonyX 2.13.0 (commit `ef84f6e4`).
+```
+git clone https://github.com/BepInEx/HarmonyX.git
+cd HarmonyX
+git checkout ef84f6e4
+git apply C:\path\to\DevBridge\source\HarmonyX-2.13.0-hot-reload.patch
+dotnet build Harmony -c Release -f net452
+```
 
 The result is `HarmonyX/Harmony/bin/Release/net452/0Harmony.dll`. If the `HarmonyX` folder is next to the DevBridge folder, it is found there without copying it. You don't need the other DLLs from that build.
 

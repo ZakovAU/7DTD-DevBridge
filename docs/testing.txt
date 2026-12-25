@@ -1,9 +1,8 @@
 Testing DevBridge
 =================
 
-Thanks for trying this! It's a private test build, so please don't pass it on.
-The GitHub links in the docs don't work for you yet, everything you need is in
-this zip. Start with INSTALL.txt.
+Thanks for trying this! It's a pre-release, so there may be bugs. Start with
+INSTALL.txt.
 
 So far it was only tested on one computer, mostly with small mods. The most
 useful thing you can do is use it with a real mod of yours, on a save you don't
@@ -27,8 +26,10 @@ zombie animations, custom armor meshes, other game versions than 3.5.
 
 Known limits are in docs\reference.md.
 
-What to send back
------------------
+Reporting a bug
+---------------
+
+Open an issue: https://github.com/ZakovAU/7DTD-DevBridge/issues
 
 - What you changed, what you expected and what happened
 - The game version, and roughly which other mods were installed

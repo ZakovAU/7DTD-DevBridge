@@ -4,7 +4,7 @@
 	<DisplayName value="7DTD DevBridge" />
 	<Description value="Reloads mods in a running game and lets development tools control it. Not for public servers" />
 	<Author value="" />
-	<Version value="0.2.0" />
+	<Version value="0.3.0" />
 	<Website value="" />
 	<SkipWithAntiCheat value="true" />
 </xml>

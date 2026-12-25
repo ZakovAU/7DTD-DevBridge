@@ -6,6 +6,8 @@ It also comes with an MCP server, so Claude Code and other coding agents can bui
 
 > **This is a development tool.** It lets programs on your computer run code inside the game. Don't install it on a public server and don't ship it with your mod.
 
+> **This is a pre-release and there may be bugs.** It has only been tested on one PC so far, mostly with small mods. Back up your mod and use a save you don't mind losing. If something breaks, please [open an issue](https://github.com/ZakovAU/7DTD-DevBridge/issues).
+
 ## What can be reloaded
 
 | | |

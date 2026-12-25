@@ -6,7 +6,8 @@ asset bundles. It also has an MCP server, so a coding agent can build your mod,
 start a test game and try it.
 
 This is a development tool. Don't install it on a public server and don't ship
-it with your mod.
+it with your mod. It's a pre-release and there may be bugs, so back up your mod
+and use a save you don't mind losing.
 
 What's in here
 --------------
