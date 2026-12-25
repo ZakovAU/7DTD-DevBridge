@@ -1,7 +1,7 @@
 using Microsoft.Win32;
 using System.Text.RegularExpressions;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>Finds the installed game and the files of this project</summary>
 public static partial class GameFiles
@@ -11,13 +11,13 @@ public static partial class GameFiles
 	[GeneratedRegex("\"path\"\\s+\"(?<path>[^\"]+)\"")]
 	private static partial Regex LibraryRegex();
 
-	/// <summary>The folder of the installed game. DEVRELOAD_GAME_DIR overrides it</summary>
+	/// <summary>The folder of the installed game. DEVBRIDGE_GAME_DIR overrides it</summary>
 	public static string GameFolder { get; } = Find();
 
 	static string Find()
 	{
 		var candidates = new List<string>();
-		if (Environment.GetEnvironmentVariable("DEVRELOAD_GAME_DIR") is { Length: > 0 } wanted) candidates.Add(wanted);
+		if (Environment.GetEnvironmentVariable("DEVBRIDGE_GAME_DIR") is { Length: > 0 } wanted) candidates.Add(wanted);
 		else
 		{
 			if (OperatingSystem.IsWindows() && Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) is string steam)
@@ -32,7 +32,7 @@ public static partial class GameFiles
 	}
 
 	public static string RequireGameFolder() =>
-		GameFolder.Length > 0 ? GameFolder : throw new ToolException("7 Days to Die was not found. Set the environment variable DEVRELOAD_GAME_DIR to its folder");
+		GameFolder.Length > 0 ? GameFolder : throw new ToolException("7 Days to Die was not found. Set the environment variable DEVBRIDGE_GAME_DIR to its folder");
 
 	/// <summary>DLL folder of the client or of a dedicated server</summary>
 	public static string ManagedFolder(string gameFolder) =>
@@ -43,12 +43,12 @@ public static partial class GameFiles
 	public static string ProjectFolder()
 	{
 		for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
-			if (File.Exists(Path.Combine(folder.FullName, "SevenDaysDevReload.csproj"))) return folder.FullName;
-		throw new ToolException("This program has to stay in the folder of the SevenDaysDevReload project");
+			if (File.Exists(Path.Combine(folder.FullName, "DevBridge.csproj"))) return folder.FullName;
+		throw new ToolException("This program has to stay in the folder of the DevBridge project");
 	}
 
-	/// <summary>Build output of HarmonyX with hot reload support. DEVRELOAD_HARMONY_DIR overrides it</summary>
+	/// <summary>Build output of HarmonyX with hot reload support. DEVBRIDGE_HARMONY_DIR overrides it</summary>
 	public static string HarmonyFolder() =>
-		Environment.GetEnvironmentVariable("DEVRELOAD_HARMONY_DIR") is { Length: > 0 } wanted ? wanted
+		Environment.GetEnvironmentVariable("DEVBRIDGE_HARMONY_DIR") is { Length: > 0 } wanted ? wanted
 			: Path.GetFullPath(Path.Combine(ProjectFolder(), "..", "HarmonyX", "Harmony", "bin", "Release", "net452"));
 }

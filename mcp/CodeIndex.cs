@@ -6,7 +6,7 @@ using Mono.Cecil.Cil;
 using EntityHandle = System.Reflection.Metadata.EntityHandle;
 using MetadataTokens = System.Reflection.Metadata.Ecma335.MetadataTokens;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>Looks things up in the code of the game or of other mods. Works without a running game</summary>
 public static class CodeIndex

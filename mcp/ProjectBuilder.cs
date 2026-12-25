@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>Builds the project of a mod and applies the result to the running game</summary>
 public static partial class ProjectBuilder

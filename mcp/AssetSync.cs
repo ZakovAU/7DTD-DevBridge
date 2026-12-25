@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>Brings changed asset bundles, icons and other files of a project into the mod folder of the running game</summary>
 public static class AssetSync

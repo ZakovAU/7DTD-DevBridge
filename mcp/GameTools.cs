@@ -5,7 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>Tools to look at the running game, to act in it, and to look things up in its code and data</summary>
 [McpServerToolType]
@@ -56,7 +56,7 @@ public static class GameTools
 	[McpServerTool(Name = "open_world"), Description("Opens a save from the main menu and waits until the player is in the world.")]
 	public static Task<string> OpenWorld(
 		[Description("For example Pregen06k01 or Navezgane")] string world,
-		[Description("Name of the save, created if it does not exist")] string save = "DevReload",
+		[Description("Name of the save, created if it does not exist")] string save = "DevBridge",
 		[Description("Creative mode for a new save")] bool creative = false, CancellationToken cancellation = default) =>
 		Tools.Run(() => GameLauncher.OpenWorld(world, save, creative, cancellation));
 

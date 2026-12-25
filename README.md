@@ -1,177 +1,91 @@
-# SevenDaysDevReload
+# 7DTD DevBridge
 
-Development mod for 7 Days to Die. While a game is running it can
+DevBridge reloads your 7 Days to Die mod while the game is running. Change some code, an XML file, an icon or an asset bundle, and a moment later it's in the game you already have open.
 
-- switch the Harmony patches of a mod to a new build of its DLL (`reloadmod`)
-- reload XML configs, **including the `Config/*.xml` patches of mods** (`reloadxml`)
-- replace asset bundles (shaders, textures) and icons
-- build a mod project and apply changed `.cs`, XML and asset files, on request of an agent (MCP server) or whenever a file is saved (`watch`)
-- give an agent control over the game: start it, open a test world, move, spawn, press keys, take screenshots, run C# code, search the game code (MCP server)
-- experimental: update the changed methods of the running mod and keep its data (`reloadmod MyMod update`)
+It also comes with an MCP server, so Claude Code and other coding agents can build your mod, start a test game, walk around in it, spawn things, take screenshots and read the errors.
 
-## reloadmod
+> **This is a development tool.** It lets programs on your computer run code inside the game. Don't install it on a public server and don't ship it with your mod.
 
-| Console command | |
+## What can be reloaded
+
+| | |
 |---|---|
-| `reloadmod MyMod` | switch all patches to the newest build |
-| `reloadmod MyMod MyPatchClass` | switch only one patch class |
-| `reloadmod MyMod all` | also apply patch classes the mod did not apply before |
-| `reloadmod MyMod rollback` | back to the patches from before the last reload, can be repeated |
-| `reloadmod MyMod list` | active patches (`reloadmod list` for all mods) |
+| Harmony patches | From a new DLL, or straight from your `.cs` files |
+| XML | Items, blocks, buffs, recipes, loot, quests, entity classes, UI and more, including the patches in your mod's `Config` folder |
+| Asset bundles | Shaders, textures, prefabs, animations, first person arms |
+| Icons | Everything in `UIAtlases` |
 
-From code: `ModReloader.Reload(mod, className, all)`, `Rollback(mod)`, `ListPatches(mod)`, on the main thread.
+Some things still need a restart, biomes and new mod folders for example. An entity that is already standing in the world keeps its old model until you spawn it again. The [reference](docs/reference.md) has the full list of limits.
 
-**Put new builds (DLL and PDB) into `Mods/MyMod/HotReload/`.** The game client keeps the original DLL locked while it is running and ignores this folder.
-The newest file wins, so copy the final build to the mod folder itself before the next start and delete `HotReload`.
+## Getting up and running
 
-If a build can't be loaded or one of its patches is invalid, all old patches stay active.
+You need Windows, the Steam version of the game and the [.NET 10 SDK](https://dotnet.microsoft.com/download). There are no downloads to run, you build everything from the source.
 
-Only patches move to the new build:
+1. Clone this repository and our HarmonyX fork **next to each other**. Reloading code needs a few changes to HarmonyX that the game's own copy doesn't have.
 
-- Static fields start with their initial values. A single reloaded class also gets its own copy of the static fields of the whole mod.
-- Existing objects and components, event handlers, console commands and classes used by XML stay on the old build. A mod can handle this with
-  static methods `OnHotUnload()` and `OnHotReload(Assembly previous)` in its `IModApi` class, see `samples/HotReloadSample`.
-  These are not called when a single class is reloaded.
-- Old builds stay in memory until the game is closed.
-- Patching a method waits until no other thread is running it, so methods with an endless loop on another thread can't be patched.
+   ```
+   git clone -b hot-reload https://github.com/ZakovAU/HarmonyX.git
+   git clone https://github.com/ZakovAU/7DTD-DevBridge.git
+   ```
 
-### reloadmod MyMod update (experimental)
+2. Build HarmonyX, the mod and the MCP server.
 
-Compares the new build with the one that is running and replaces only the changed methods, in patches and in all other classes.
-Static fields, existing objects, event handlers and components keep working with their data and use the new code. `rollback` works too.
+   ```
+   dotnet build HarmonyX/Harmony -c Release -f net452
+   cd 7DTD-DevBridge
+   dotnet build DevBridge.csproj -c Release
+   dotnet build mcp -c Release
+   ```
 
-- Refused, with the reason: changes of existing classes that need a different memory layout or method table, such as new instance fields or new overrides.
-  Also changed methods with several `catch` blocks for one `try`, or with `catch when`: Harmony changes their behavior when they have a transpiler. A normal reload is possible.
-  Nothing is changed then.
-- New classes, static fields and normal methods are possible. Changed initial values of existing static fields are only used after a restart.
-- Coroutines and lambdas that are already running can finish with the old code.
-- After an update, use `update` again or `rollback`. A normal `reloadmod` is refused until then.
-- Only tested with small test mods so far.
+   If the game isn't in the default Steam folder, add `"-p:GameDir=D:\Games\7 Days To Die"` to the second build, and set the environment variable `DEVBRIDGE_GAME_DIR` to the same folder.
 
-### Required HarmonyX
+3. Add the server to your agent. For Claude Code:
 
-`reloadmod` needs HarmonyX from the `hot-reload` branch. Build it with `dotnet build Harmony -c Release -f net452` and copy the DLLs from
-`Harmony/bin/Release/net452` to `Mods/0_TFP_Harmony`, **except `System.ValueTuple.dll`**: keep the one from the game, otherwise no mod loads.
-Make a backup first. `reloadxml` also works with the HarmonyX version of the game.
+   ```
+   claude mcp add 7dtd -- dotnet C:\path\to\7DTD-DevBridge\mcp\bin\Release\net10.0\DevBridgeMcp.dll
+   ```
 
-## reloadxml
+4. Start Steam, then ask the agent to make a mod and try it in the game. The first start shows the game's license agreement, which you have to answer yourself.
 
-| Console command | |
-|---|---|
-| `reloadxml` | items, buffs, progression, localization and what depends on them |
-| `reloadxml items localization` | only these (and what depends on them) |
-| `reloadxml blocks` | blocks and shapes, only on request |
-| `reloadxml items force` | continue even if items or blocks no longer exist |
-| `reloadxml entityclasses sounds windows` | more files, only on request or if they changed: entityclasses, entitygroups, gamestages, dialogs, sounds, utilityai, spawning, quests, and the XUi files |
-| `reloadxml list` | what can be reloaded |
+You don't have to copy anything into the game folder. Test games run in their own profile with separate saves, settings and mods, so your normal game stays as it is. Mods that are already in the game's `Mods` folder are loaded as well.
 
-From code: `XmlReloader.Reload(names, allowRemoval)`, on the main thread.
+## Working without an agent
 
-- All files are read and patched before anything changes. A file that is not valid changes nothing, and if loading fails the previous data is loaded again.
-- Existing items and blocks keep their numeric ids, so inventories stay correct.
-- Only for the host, with no other players connected.
-- Entities that already exist keep the values they were created with.
-- Active quests keep the old version. Remove and start them again to test changes (`removequest`, `givequest`).
-- Still needs a restart: new mod folders, biomes.
+`watch` builds your mod and updates the running game every time you save a file:
 
-## Asset bundles and icons
-
-`apply_changes` and `watch` compare all folders of the project that belong to the mod (such as `Resources` and `UIAtlases`) with the installed mod and replace what changed.
-
-- **Shaders and textures** are switched in every material that is in use, also in copies made at runtime. Values, keywords and the render queue of the materials stay.
-  This also works for bundles a mod loads itself with `AssetBundle.LoadFromFile`.
-- Fields of mod classes that refer to assets of the bundle, or to the bundle itself, get the new ones. Not found: local variables, captured variables, native plugins,
-  and global textures or buffers set with `Shader.SetGlobal...`.
-- Materials in use don't get changed colors or numbers from the bundle, only materials that are loaded afterwards.
-- **Prefabs** are used for everything that is spawned or placed afterwards: entities, block models, particle effects. What already exists keeps the old one, the report
-  lists the ids of these entities. It also warns if an entity class refers to a prefab that is no longer in the bundle.
-- Bundles with scenes can't be replaced. If a new bundle can't be loaded, the previous one is used again.
-- **Icons** in `UIAtlases` change right away. If icons were added or removed, the UI is built again.
-- Tested with shaders, textures, materials, item icons, and prefabs of entities and blocks. Not tested: particle effects, static meshes, third person and
-  zombie animations.
-
-### Animations and first person arms
-
-New versions of animation clips and animator controllers are switched in everything that plays them, including the first person arms. The animators continue at the same
-state, time and parameters. Works with `AnimatorOverrideController`s that the mod creates, controllers from the bundle, and `Animation` components.
-Items in the hand and worn equipment are created again if their XML refers to the bundle, for example with `Meshfile`.
-
-- The game always uses its own controller for the arms. A mod has to add its clips to it, for example with a postfix for the getter of `SDCSUtils.FPAnimController`
-  that returns an `AnimatorOverrideController`.
-- The arms are a generic rig (`baseRigFP`), clips move the bones by path. The hands follow inverse kinematics: animate `Origin/IKWeapon` and its children `IKHandR` and
-  `IKHandL` to move them, rotating only the arm bones is not visible at the hands.
-- Clips are matched by name. A renamed clip is a new one, the old one stays active until the mod loads the new one.
-- Clips that a mod plays with Unity's `Playables` can't be found. They change when the mod creates its graph again.
-- The base rig of the arms itself (`baseRigFPPrefab`) needs a restart if a mod replaces it.
-
-To iterate in Unity, build the bundle into the project folder of the mod while `DevReloadMcp.exe watch <mod folder>` is running, then spawn the entity again.
-Put this in an `Editor` folder of the Unity project (same version as the game, 2022.3.62):
-
-```csharp
-using UnityEditor;
-
-public static class BuildModBundle
-{
-    [MenuItem("7DTD/Build bundle %#b")]
-    static void Build() => BuildPipeline.BuildAssetBundles(@"C:\path\to\MyMod\Resources", new[]
-    {
-        new AssetBundleBuild { assetBundleName = "mymod.unity3d", assetNames = new[] { "Assets/MyEntity.prefab" } }
-    }, BuildAssetBundleOptions.None, BuildTarget.StandaloneWindows64);
-}
+```
+dotnet mcp/bin/Release/net10.0/DevBridgeMcp.dll watch C:\path\to\MyMod
 ```
 
-## MCP server and watch mode
+Use `apply` instead of `watch` to do it once.
 
-`mcp/` contains a separate program (.NET 10) that builds projects and talks to the running game. Build it with `dotnet build mcp -c Release`.
+This needs a game that is already running with DevBridge and your mod. To set up your own game for that:
 
-For Claude Code: `claude mcp add 7dtd-reload -- <this folder>/mcp/bin/Release/net10.0/DevReloadMcp.exe`
+1. Turn EAC off, and use a save you don't mind losing.
+2. Copy `bin/DevBridge` to the game's `Mods` folder.
+3. To reload code, back up `Mods/0_TFP_Harmony`, then copy the DLLs from `HarmonyX/Harmony/bin/Release/net452` into it. **Leave out `System.ValueTuple.dll`**, no mod loads without the game's own version of it.
 
-The usual way of working: `create_mod` → edit → `install_mod` → `start_game` with a world → `apply_changes` after every edit → check with `get_state`, `screenshot`, `recent_errors`.
+You also get two console commands, `reloadmod` and `reloadxml`.
 
-| Tools | |
-|---|---|
-| `search_code`, `decompile`, `find_usages` | read the code of the game, also without a running game |
-| `create_mod`, `install_mod` | new mod project (code or only XML); build a mod into the test profile |
-| `start_game`, `stop_game`, `open_world`, `close_world` | the game with the test profile, see below |
-| `apply_changes` | after changing code, XML, bundles or icons: build, switch the patches, reload what changed, return compiler and game errors. `keepState` uses `update` (experimental) |
-| `reload_mod`, `reload_patch`, `rollback`, `reload_xml` | like the console commands, `reload_xml` by default only for changed files |
-| `game_status`, `list_patches`, `recent_errors`, `read_log` | information about the running game |
-| `get_state`, `find_objects`, `query_xml`, `screenshot` | world, player, inventory, entities, blocks, XML after all patches, picture |
-| `teleport`, `move_to`, `look_at`, `press_key`, `ui` | control the player and the windows. `move_to` walks in a straight line, without path finding |
-| `spawn`, `save_checkpoint`, `reset` | create entities, items and blocks; go back to the checkpoint |
-| `run_command`, `run_code` | console commands and any C# code in the running game, for everything else |
+## Iterating on assets in Unity
 
-`reset` removes what was made with `spawn` and restores the player (also if dead), inventory, buffs and time. It does not undo other changes of the world, for example
-destroyed blocks. On a dedicated server the tools for the local player, windows and screenshots are not available.
+Build your bundle straight into the mod's `Resources` folder while `watch` is running. Entities show the new version the next time you spawn them. Animations change right away, even on the arms you are looking at. There is a small editor script for this, and some notes on how the first person arms work, in the [reference](docs/reference.md#asset-bundles-and-icons).
 
-### Test profile
+## What it does on your computer
 
-`start_game` uses `%LOCALAPPDATA%/SevenDaysDevReload/profile` for saves, settings and mods, with its own copy of HarmonyX and this mod. The installed game, its `Mods` folder
-and the normal saves and settings are not changed. Mods in the `Mods` folder of the game are loaded too.
+- Builds your mod with `dotnet build`, and starts and stops the test game.
+- Writes to `%LOCALAPPDATA%\DevBridge`. New mods go wherever you tell it to create them.
+- Puts the game's window size in the registry back after a test game, because the game shares it between profiles.
+- The mod listens on a random port on `127.0.0.1`. It can't be reached from other computers, and only answers requests that have the token it creates at each start.
 
-- Steam has to run, and the game must not be open already.
-- The game shows its license agreement once in a new profile. Agents don't accept it, that is up to you. Local worlds also work without an answer.
-- Use a normal world such as `Pregen06k01`. In `Empty` there is no real ground and no path finding.
-- The window size in the registry is shared with the normal game, it is restored after the test game was closed.
-- After a tool was used, the console no longer opens by itself for errors. They are in `recent_errors`.
+## Before you release your mod
 
-| Environment variable of the MCP server | |
-|---|---|
-| `DEVRELOAD_GAME_DIR` | game folder, if it is not found |
-| `DEVRELOAD_HARMONY_DIR` | folder with the HarmonyX build (net452) |
-| `DEVRELOAD_PROFILE` | another folder for the test profile |
-| `DEVRELOAD_PID` | process id of the game to use, if several are running |
+Test it once in the normal game. The test profile uses our HarmonyX build, your players have the one that comes with the game. Your mod doesn't need DevBridge or our HarmonyX to run.
 
-Without an agent: `DevReloadMcp.exe watch <project> [mod]` applies changes on every save, `DevReloadMcp.exe apply <project> [mod]` once.
+## Good to know
 
-Builds are written to `%LOCALAPPDATA%/SevenDaysDevReload/build`, so the project's own output is not touched.
-The mod listens on a random port of 127.0.0.1 only, and only answers requests with the token it writes to
-`%LOCALAPPDATA%/SevenDaysDevReload/games` at each start. **Anyone with that token can load code into the game, so don't install this mod on a public server.**
+- So far this has been tested on Windows with version 3.5 of the game, mostly with small test mods. Reports from bigger mods are very welcome.
+- `keepState` is experimental. It updates running code without losing its data, but refuses some kinds of changes.
+- XML can only be reloaded by the host, with no other players connected.
 
-## Setup
-
-Agents only need the two builds (this mod and `mcp`) and the HarmonyX build, `start_game` does the rest. For your own game folder:
-
-EAC has to be off. Use a test save.
-
-Build with `dotnet build -c Release` (`-p:GameDir=...` and `-p:HarmonyDir=...` if they are somewhere else) and copy `bin/SevenDaysDevReload` to the `Mods` folder.
+Found a bug? Open an issue with the game version, what you changed, and the output of `recent_errors` or the log.

@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	public class XmlReloadResult
 	{

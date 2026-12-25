@@ -10,7 +10,7 @@ using System.Xml.Linq;
 using System.Xml.XPath;
 using UnityEngine;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>Commands that look at the running game or change something in it. Everything runs on the main thread</summary>
 	internal static class GameTools
@@ -697,7 +697,7 @@ namespace SevenDaysDevReload
 			using (new LogCapture((type, message) => output.Add(type == LogType.Log ? message : $"{type}: {message}")))
 			{
 				var assembly = Assembly.Load(Convert.FromBase64String((string)request["assembly"]));
-				var method = assembly.GetType("DevReloadSnippet").GetMethod("Run", BindingFlags.Public | BindingFlags.Static);
+				var method = assembly.GetType("DevBridgeSnippet").GetMethod("Run", BindingFlags.Public | BindingFlags.Static);
 				object result = null;
 				string error = null;
 				try
@@ -737,7 +737,7 @@ namespace SevenDaysDevReload
 			if (GameManager.IsDedicatedServer) throw new CommandException("A dedicated server has no screen");
 			var width = Mathf.Min(Screen.width, Mathf.Clamp((int?)request["width"] ?? 1280, 160, 3840));
 			var height = Mathf.RoundToInt((float)Screen.height * width / Screen.width);
-			var path = Path.Combine(Path.GetTempPath(), "DevReload-" + Guid.NewGuid().ToString("N"));
+			var path = Path.Combine(Path.GetTempPath(), "DevBridge-" + Guid.NewGuid().ToString("N"));
 			yield return GameUtils.TakeScreenshotEnum(GameUtils.EScreenshotMode.File, path, 0, false, width == Screen.width ? 0 : width, width == Screen.width ? 0 : height);
 			try
 			{

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>For generated code, which can only call public methods</summary>
 	public static class LiveUpdateInstructions
@@ -19,7 +19,7 @@ namespace SevenDaysDevReload
 	/// </summary>
 	internal class LiveUpdate
 	{
-		public const string Owner = "SevenDaysDevReload.LiveUpdate";
+		public const string Owner = "DevBridge.LiveUpdate";
 
 		class Pair
 		{
@@ -42,7 +42,7 @@ namespace SevenDaysDevReload
 			// Every update needs its own transpiler method. When a transaction fails, the transpiler of the previous update runs again
 			var index = updates.Count;
 			updates.Add(this);
-			var name = "DevReloadLiveUpdate" + index;
+			var name = "DevBridgeLiveUpdate" + index;
 			var type = AppDomain.CurrentDomain.DefineDynamicAssembly(new AssemblyName(name), AssemblyBuilderAccess.Run).DefineDynamicModule(name).DefineType(name, TypeAttributes.Public);
 			var method = type.DefineMethod("Transpiler", MethodAttributes.Public | MethodAttributes.Static, typeof(IEnumerable<CodeInstruction>),
 				new[] { typeof(IEnumerable<CodeInstruction>), typeof(ILGenerator), typeof(MethodBase) });

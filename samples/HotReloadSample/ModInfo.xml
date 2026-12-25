@@ -2,7 +2,7 @@
 <xml>
 	<Name value="HotReloadSample" />
 	<DisplayName value="Hot Reload Sample" />
-	<Description value="Shows how to use SevenDaysDevReload" />
+	<Description value="Shows how to use DevBridge" />
 	<Author value="" />
 	<Version value="1.0.0" />
 	<Website value="" />

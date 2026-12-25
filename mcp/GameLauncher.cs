@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>
 /// Starts the game with a separate folder for saves, settings and mods. The normal saves, settings and the files of the
@@ -11,8 +11,8 @@ namespace DevReloadMcp;
 /// </summary>
 public static class GameLauncher
 {
-	/// <summary>DEVRELOAD_PROFILE overrides it</summary>
-	public static string ProfileFolder => Environment.GetEnvironmentVariable("DEVRELOAD_PROFILE") is { Length: > 0 } wanted ? Path.GetFullPath(wanted) : Path.Combine(GameConnection.DataFolder, "profile");
+	/// <summary>DEVBRIDGE_PROFILE overrides it</summary>
+	public static string ProfileFolder => Environment.GetEnvironmentVariable("DEVBRIDGE_PROFILE") is { Length: > 0 } wanted ? Path.GetFullPath(wanted) : Path.Combine(GameConnection.DataFolder, "profile");
 	public static string ModsFolder => Path.Combine(ProfileFolder, "Mods");
 	public static string LogFile => Path.Combine(ProfileFolder, "game.log");
 
@@ -25,7 +25,7 @@ public static class GameLauncher
 			await StartProcess(width, height, cancellation);
 			_ = report.AppendLine($"The game was started with the profile '{ProfileFolder}'");
 		}
-		if (world != null) _ = report.AppendLine(await OpenWorld(world, save ?? "DevReload", creative, cancellation));
+		if (world != null) _ = report.AppendLine(await OpenWorld(world, save ?? "DevBridge", creative, cancellation));
 		return report.ToString();
 	}
 
@@ -68,16 +68,16 @@ public static class GameLauncher
 	static void PrepareProfile(string game)
 	{
 		var harmony = GameFiles.HarmonyFolder();
-		if (!File.Exists(Path.Combine(harmony, "0Harmony.dll"))) throw new ToolException($"HarmonyX was not found in '{harmony}'. Build it (dotnet build Harmony -c Release -f net452) or set DEVRELOAD_HARMONY_DIR");
-		var mod = Path.Combine(GameFiles.ProjectFolder(), "bin", "SevenDaysDevReload");
-		if (!File.Exists(Path.Combine(mod, "SevenDaysDevReload.dll"))) throw new ToolException("The reload mod is not built yet: dotnet build SevenDaysDevReload.csproj -c Release");
+		if (!File.Exists(Path.Combine(harmony, "0Harmony.dll"))) throw new ToolException($"HarmonyX was not found in '{harmony}'. Build it (dotnet build Harmony -c Release -f net452) or set DEVBRIDGE_HARMONY_DIR");
+		var mod = Path.Combine(GameFiles.ProjectFolder(), "bin", "DevBridge");
+		if (!File.Exists(Path.Combine(mod, "DevBridge.dll"))) throw new ToolException("The reload mod is not built yet: dotnet build DevBridge.csproj -c Release");
 
 		const string harmonyMod = "0_TFP_Harmony";
 		CopyFolder(Path.Combine(game, "Mods", harmonyMod), Path.Combine(ModsFolder, harmonyMod));
 		foreach (var file in Directory.GetFiles(harmony, "*.dll"))
 			// Mods do not load with the newer version of this one
 			if (!Path.GetFileName(file).Equals("System.ValueTuple.dll", StringComparison.OrdinalIgnoreCase)) File.Copy(file, Path.Combine(ModsFolder, harmonyMod, Path.GetFileName(file)), true);
-		CopyFolder(mod, Path.Combine(ModsFolder, "SevenDaysDevReload"));
+		CopyFolder(mod, Path.Combine(ModsFolder, "DevBridge"));
 
 		// The game ignores the builds that were loaded while it was running
 		foreach (var folder in Directory.GetDirectories(ModsFolder))

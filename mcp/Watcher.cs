@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 public static class Watcher
 {

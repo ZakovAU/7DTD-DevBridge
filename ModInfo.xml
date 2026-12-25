@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <xml>
-	<Name value="SevenDaysDevReload" />
-	<DisplayName value="Dev Reload" />
-	<Description value="Development tool: reloads XML configs including mod patches while a game is running" />
+	<Name value="DevBridge" />
+	<DisplayName value="7DTD DevBridge" />
+	<Description value="Reloads mods in a running game and lets development tools control it. Not for public servers" />
 	<Author value="" />
 	<Version value="0.1.0" />
 	<Website value="" />

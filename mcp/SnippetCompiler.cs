@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Emit;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>Compiles C# statements against the DLLs of the running game</summary>
 public static partial class SnippetCompiler
@@ -54,8 +54,8 @@ public static partial class SnippetCompiler
 
 	static bool TryCompile(string usings, string body, string type, List<MetadataReference> references, out byte[] result, out string errors)
 	{
-		var source = $"{Usings}\n{usings}\npublic static class DevReloadSnippet {{ public static {type} Run() {{ {body}\n}} }}";
-		var compilation = CSharpCompilation.Create("DevReloadSnippet" + Guid.NewGuid().ToString("N"), [CSharpSyntaxTree.ParseText(source, new(LanguageVersion.Latest))], references,
+		var source = $"{Usings}\n{usings}\npublic static class DevBridgeSnippet {{ public static {type} Run() {{ {body}\n}} }}";
+		var compilation = CSharpCompilation.Create("DevBridgeSnippet" + Guid.NewGuid().ToString("N"), [CSharpSyntaxTree.ParseText(source, new(LanguageVersion.Latest))], references,
 			new(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Release, allowUnsafe: true));
 		using var stream = new MemoryStream();
 		var emitted = compilation.Emit(stream, options: new EmitOptions());

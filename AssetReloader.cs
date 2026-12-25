@@ -9,7 +9,7 @@ using System.Reflection;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>
 	/// Replaces an asset bundle while the game is running. Shaders, textures and meshes are switched for everything that is already loaded.
@@ -68,7 +68,7 @@ namespace SevenDaysDevReload
 			var before = Load(old);
 			// The file is in use until the bundle is unloaded. Everything that was loaded from it stays
 			old.Unload(false);
-			var backup = Path.Combine(Application.temporaryCachePath, "devreload-" + Guid.NewGuid().ToString("N"));
+			var backup = Path.Combine(Application.temporaryCachePath, "devbridge-" + Guid.NewGuid().ToString("N"));
 			_ = Directory.CreateDirectory(Path.GetDirectoryName(backup));
 			AssetBundle current = null;
 			string problem = null;

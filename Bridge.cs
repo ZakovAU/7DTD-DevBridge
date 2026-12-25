@@ -12,7 +12,7 @@ using System.Text;
 using System.Threading;
 using UnityEngine;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>
 	/// Lets development tools on this computer control the reloader. One JSON object per line in each direction.
@@ -42,7 +42,7 @@ namespace SevenDaysDevReload
 				listener.Start();
 
 				var process = Process.GetCurrentProcess();
-				var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SevenDaysDevReload", "games");
+				var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevBridge", "games");
 				_ = Directory.CreateDirectory(folder);
 				infoFile = Path.Combine(folder, process.Id + ".json");
 				File.WriteAllText(infoFile, new JObject
@@ -54,12 +54,12 @@ namespace SevenDaysDevReload
 				}.ToString());
 
 				Log.LogCallbacksExtendedData += OnLog;
-				new Thread(Listen) { IsBackground = true, Name = "DevReloadBridge" }.Start();
-				Log.Out("[DevReload] Ready for development tools on this computer");
+				new Thread(Listen) { IsBackground = true, Name = "DevBridge" }.Start();
+				Log.Out("[DevBridge] Ready for development tools on this computer");
 			}
 			catch (Exception ex)
 			{
-				Log.Error("[DevReload] Development tools can't connect: " + ex);
+				Log.Error("[DevBridge] Development tools can't connect: " + ex);
 			}
 		}
 
@@ -72,7 +72,7 @@ namespace SevenDaysDevReload
 			}
 			catch (Exception ex)
 			{
-				Log.Warning("[DevReload] " + ex.Message);
+				Log.Warning("[DevBridge] " + ex.Message);
 			}
 		}
 
@@ -154,7 +154,7 @@ namespace SevenDaysDevReload
 						response = result;
 						try { _ = done.Set(); } catch (ObjectDisposedException) { }
 					}
-					ThreadManager.AddSingleTaskMainThread("DevReload", () =>
+					ThreadManager.AddSingleTaskMainThread("DevBridge", () =>
 					{
 						try
 						{

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Animations.Rigging;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>Switches animations of what already exists, such as the first person arms, to the clips and controllers of a new bundle.
 	/// Clips move bones by name, so this doesn't need new models</summary>

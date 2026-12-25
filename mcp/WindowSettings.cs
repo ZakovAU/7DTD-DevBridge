@@ -2,7 +2,7 @@ using Microsoft.Win32;
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>
 /// Unity remembers the window size of the game in the registry, also when the game uses another profile.

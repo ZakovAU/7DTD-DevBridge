@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>Finds out which methods are different in a new build of an assembly, and whether the running one can be updated in place</summary>
 	internal class BuildComparer

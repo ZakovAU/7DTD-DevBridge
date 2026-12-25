@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>Creates new mods and copies complete mods to the profile the game is started with</summary>
 public static partial class ModInstaller
 {
 	/// <summary>Marks mod folders that were created by this program, so that others are never overwritten</summary>
-	public const string Marker = ".devreload";
+	public const string Marker = ".devbridge";
 
 	[GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*$")]
 	private static partial Regex NameRegex();
@@ -51,7 +51,7 @@ public static partial class ModInstaller
 			throw new ToolException("The mod is in use. Use apply_changes for a running game, or stop_game first");
 		}
 		_ = Directory.CreateDirectory(target);
-		File.WriteAllText(Path.Combine(target, Marker), "Installed by SevenDaysDevReload from " + folder);
+		File.WriteAllText(Path.Combine(target, Marker), "Installed by DevBridge from " + folder);
 		File.Copy(Path.Combine(folder, "ModInfo.xml"), Path.Combine(target, "ModInfo.xml"), true);
 		var copied = new List<string> { "ModInfo.xml" };
 		foreach (var content in ContentFolders(folder))

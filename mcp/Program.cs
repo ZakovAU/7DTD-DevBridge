@@ -1,4 +1,4 @@
-using DevReloadMcp;
+using DevBridgeMcp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -28,9 +28,9 @@ if (args.Length >= 2 && args[0] is "apply" or "watch")
 if (args.Length > 0)
 {
 	Console.Error.WriteLine("""
-		DevReloadMcp                          MCP server on stdin/stdout
-		DevReloadMcp watch <project> [mod]    build and apply whenever a file is saved
-		DevReloadMcp apply <project> [mod]    build and apply once
+		DevBridgeMcp                          MCP server on stdin/stdout
+		DevBridgeMcp watch <project> [mod]    build and apply whenever a file is saved
+		DevBridgeMcp apply <project> [mod]    build and apply once
 		""");
 	return 1;
 }

@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 /// <summary>Turns responses of the game into text</summary>
 public static class Reports

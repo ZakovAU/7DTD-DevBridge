@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Text;
 using UnityEngine;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>Text for any object. Only reads fields, because properties can have side effects</summary>
 	internal static class Describer

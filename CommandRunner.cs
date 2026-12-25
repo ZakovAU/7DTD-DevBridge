@@ -3,7 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>A command that can take several frames. It writes its result into the response</summary>
 	internal delegate IEnumerator Command(JObject request, JObject response);

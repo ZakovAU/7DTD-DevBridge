@@ -1,12 +1,12 @@
 using HarmonyLib;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	public class ModApi : IModApi
 	{
 		public void InitMod(Mod _modInstance)
 		{
-			new Harmony("SevenDaysDevReload").PatchAll(typeof(ModApi).Assembly);
+			new Harmony("DevBridge").PatchAll(typeof(ModApi).Assembly);
 			XmlChanges.SetAllLoaded();
 			ModEvents.GameStarting.RegisterHandler(OnGameStarting);
 			ModEvents.GameShutdown.RegisterHandler(OnGameShutdown);

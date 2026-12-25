@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using UnityEngine.Scripting;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	[Preserve]
 	public class ConsoleCmdReloadMod : ConsoleCmdAbstract

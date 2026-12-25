@@ -2,7 +2,7 @@ using HarmonyLib;
 using System;
 using System.Collections.Generic;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>
 	/// Keeps the numeric ids of all items and blocks the same while they are recreated.

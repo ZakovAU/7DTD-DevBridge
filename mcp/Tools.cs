@@ -2,7 +2,7 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Text.Json.Nodes;
 
-namespace DevReloadMcp;
+namespace DevBridgeMcp;
 
 [McpServerToolType]
 public static class Tools

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>Knows which config files of mods were changed since the game read them</summary>
 	public static class XmlChanges

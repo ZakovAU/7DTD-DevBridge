@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine.Scripting;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	[Preserve]
 	public class ConsoleCmdReloadXml : ConsoleCmdAbstract

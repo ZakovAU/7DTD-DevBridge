@@ -6,7 +6,7 @@ using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
-namespace SevenDaysDevReload
+namespace DevBridge
 {
 	/// <summary>The game opens its console for every exception, which blocks the controls and covers screenshots. Not useful for agents, they have recent_errors</summary>
 	[HarmonyPatch(typeof(GUIWindowConsole), nameof(GUIWindowConsole.openConsole))]

@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Started with "dotnet DevBridgeMcp.dll", so no .exe is needed -->
+    <UseAppHost>false</UseAppHost>
     <TargetFramework>net10.0</TargetFramework>
     <RollForward>Major</RollForward>
     <Nullable>enable</Nullable>
