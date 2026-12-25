@@ -12,6 +12,8 @@ The details of what can be reloaded, and the limits. For installation see the [R
 | `reloadmod MyMod rollback` | back to the patches from before the last reload, can be repeated |
 | `reloadmod MyMod list` | active patches (`reloadmod list` for all mods) |
 
+Needs [our version of 0Harmony.dll](harmony.md).
+
 From code: `ModReloader.Reload(mod, className, all)`, `Rollback(mod)`, `ListPatches(mod)`, on the main thread.
 
 **Put new builds (DLL and PDB) into `Mods/MyMod/HotReload/`.** The game client keeps the original DLL locked while it is running and ignores this folder.
@@ -25,6 +27,7 @@ Only patches move to the new build:
 - Existing objects and components, event handlers, console commands and classes used by XML stay on the old build. A mod can handle this with
   static methods `OnHotUnload()` and `OnHotReload(Assembly previous)` in its `IModApi` class, see [`samples/HotReloadSample`](../samples/HotReloadSample).
   These are not called when a single class is reloaded.
+- Patches of the mod on its own classes move to the classes of the new build, which nothing else uses yet. `update` doesn't have this problem.
 - Old builds stay in memory until the game is closed.
 - Patching a method waits until no other thread is running it, so methods with an endless loop on another thread can't be patched.
 
@@ -127,7 +130,7 @@ destroyed blocks. On a dedicated server the tools for the local player, windows 
 
 ### Test profile
 
-`start_game` uses `%LOCALAPPDATA%/DevBridge/profile` for saves, settings and mods, with its own copy of HarmonyX and this mod. The installed game, its `Mods` folder
+`start_game` uses `%LOCALAPPDATA%/DevBridge/profile` for saves, settings and mods, with its own copy of Harmony and this mod. The installed game, its `Mods` folder
 and the normal saves and settings are not changed. Mods in the `Mods` folder of the game are loaded too.
 
 - Steam has to run, and the game must not be open already.
@@ -139,6 +142,6 @@ and the normal saves and settings are not changed. Mods in the `Mods` folder of 
 | Environment variable of the MCP server | |
 |---|---|
 | `DEVBRIDGE_GAME_DIR` | game folder, if it is not found |
-| `DEVBRIDGE_HARMONY_DIR` | folder with the HarmonyX build (net452) |
+| `DEVBRIDGE_HARMONY_DIR` | folder with our `0Harmony.dll`, see [harmony.md](harmony.md) |
 | `DEVBRIDGE_PROFILE` | another folder for the test profile |
 | `DEVBRIDGE_PID` | process id of the game to use, if several are running |

@@ -93,7 +93,7 @@ namespace DevBridge
 
 		static string CheckPossible() =>
 			!ThreadManager.IsMainThread() ? "Mods can only be reloaded on the main thread"
-			: !IsSupported ? $"The installed HarmonyX {typeof(Harmony).Assembly.GetName().Version} can't do this, it needs the build from the hot-reload branch in Mods/0_TFP_Harmony"
+			: !IsSupported ? $"The installed HarmonyX {typeof(Harmony).Assembly.GetName().Version} can't reload code. Replace 0Harmony.dll in Mods/0_TFP_Harmony with the one from the DevBridge release (make a backup first)"
 			: null;
 
 		/// <summary>Loads the newest build of a mod and switches its patches over</summary>

@@ -47,8 +47,27 @@ public static partial class GameFiles
 		throw new ToolException("This program has to stay in the folder of the DevBridge project");
 	}
 
-	/// <summary>Build output of HarmonyX with hot reload support. DEVBRIDGE_HARMONY_DIR overrides it</summary>
-	public static string HarmonyFolder() =>
-		Environment.GetEnvironmentVariable("DEVBRIDGE_HARMONY_DIR") is { Length: > 0 } wanted ? wanted
-			: Path.GetFullPath(Path.Combine(ProjectFolder(), "..", "HarmonyX", "Harmony", "bin", "Release", "net452"));
+	const string HarmonyHelp = "See docs/harmony.md: put the 0Harmony.dll of a DevBridge release into the 'harmony' folder of this project";
+
+	/// <summary>Our 0Harmony.dll with hot reload support. DEVBRIDGE_HARMONY_DIR overrides where it is</summary>
+	public static string HarmonyFile(string game)
+	{
+		var shipped = Path.Combine(game, "Mods", "0_TFP_Harmony", "0Harmony.dll");
+		var folders = Environment.GetEnvironmentVariable("DEVBRIDGE_HARMONY_DIR") is { Length: > 0 } wanted ? [wanted] : new[]
+		{
+			Path.Combine(ProjectFolder(), "harmony"),
+			Path.GetFullPath(Path.Combine(ProjectFolder(), "..", "HarmonyX", "Harmony", "bin", "Release", "net452")),
+			Path.GetDirectoryName(shipped)!
+		};
+		var file = folders.Select(folder => Path.Combine(folder, "0Harmony.dll")).FirstOrDefault(File.Exists);
+		if (file == null) throw new ToolException($"0Harmony.dll was not found in {string.Join(" or ", folders)}. {HarmonyHelp}");
+
+		using var module = Mono.Cecil.ModuleDefinition.ReadModule(file);
+		if (module.GetType("HarmonyLib.PatchTransaction") == null) throw new ToolException($"{file} is the normal HarmonyX, which can't reload code. {HarmonyHelp}");
+		using var original = Mono.Cecil.ModuleDefinition.ReadModule(shipped);
+		// It works together with the other DLLs of the game's version
+		if (module.Assembly.Name.Version != original.Assembly.Name.Version)
+			throw new ToolException($"{file} is made for HarmonyX {module.Assembly.Name.Version}, but the game has {original.Assembly.Name.Version}. A DevBridge release for this version of the game is needed");
+		return file;
+	}
 }

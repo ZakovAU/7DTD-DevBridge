@@ -1,0 +1,45 @@
+7DTD DevBridge
+==============
+
+Reloads your 7 Days to Die mod while the game is running.
+https://github.com/ZakovAU/7DTD-DevBridge
+
+This is a development tool. Don't install it on a public server.
+
+Installing it in your game
+--------------------------
+
+1. Close the game. EAC has to be off when you start it again.
+
+2. Copy the folder Mods\DevBridge into the Mods folder of the game.
+
+3. Only if you want to reload code (DLL or .cs files):
+   Go to Mods\0_TFP_Harmony in the game folder.
+   BACK UP 0Harmony.dll to a folder outside of Mods.
+   Replace it with Harmony\0Harmony.dll from this zip.
+   Leave all other files in that folder as they are.
+
+Without step 3 you can still reload XML, icons and asset bundles.
+
+To go back, copy your backup over the file again and delete Mods\DevBridge.
+If the backup is gone, delete 0Harmony.dll and let Steam verify the game files.
+
+Using it with an agent, or saving files and seeing them in the game
+-------------------------------------------------------------------
+
+You need the MCP server for that, which you build from the source. In that
+case copy Harmony\0Harmony.dll into a folder named "harmony" in the source
+folder instead, your game files don't have to be changed. The README on
+GitHub has all the steps.
+
+Why a different 0Harmony.dll?
+-----------------------------
+
+The one from the game takes a patch off before it applies the new version. If
+the new one is broken, the old one is gone. This one swaps them in place and
+goes back if something fails. It is made from HarmonyX 2.13.0, the version that
+comes with the game. Don't use it if a game update brings a newer HarmonyX.
+
+Players of your mod don't need any of this.
+
+HarmonyX and Harmony are under the MIT license, see the files in "Harmony".

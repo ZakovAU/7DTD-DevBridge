@@ -17,27 +17,29 @@ It also comes with an MCP server, so Claude Code and other coding agents can bui
 
 Some things still need a restart, biomes and new mod folders for example. An entity that is already standing in the world keeps its old model until you spawn it again. The [reference](docs/reference.md) has the full list of limits.
 
+## Our version of Harmony
+
+To reload code, DevBridge needs a changed copy of `0Harmony.dll`. The one that comes with the game removes a patch before it applies the new version, and if that one is broken you're left with half a mod. Ours swaps patches in place, and puts everything back if something goes wrong. It's built from the same HarmonyX version the game uses, and patches work the same as before.
+
+It's included in every [release](https://github.com/ZakovAU/7DTD-DevBridge/releases). [Why DevBridge has its own Harmony](docs/harmony.md) explains the changes, how to install it and how to go back.
+
+You don't need it for XML, icons and asset bundles, and your players don't need it at all.
+
 ## Getting up and running
 
-You need Windows, the Steam version of the game and the [.NET 10 SDK](https://dotnet.microsoft.com/download). There are no downloads to run, you build everything from the source.
+You need Windows, the Steam version of the game and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
-1. Clone this repository and our HarmonyX fork **next to each other**. Reloading code needs a few changes to HarmonyX that the game's own copy doesn't have.
+1. Clone this repository. Then get the zip from the latest [release](https://github.com/ZakovAU/7DTD-DevBridge/releases) and copy its `Harmony/0Harmony.dll` into a new folder called `harmony` in the repository. If you'd rather not use a DLL from us, you can [build it yourself](docs/harmony.md#building-it-yourself).
 
-   ```
-   git clone -b hot-reload https://github.com/ZakovAU/HarmonyX.git
-   git clone https://github.com/ZakovAU/7DTD-DevBridge.git
-   ```
-
-2. Build HarmonyX, the mod and the MCP server.
+2. Build the mod and the MCP server.
 
    ```
-   dotnet build HarmonyX/Harmony -c Release -f net452
    cd 7DTD-DevBridge
    dotnet build DevBridge.csproj -c Release
    dotnet build mcp -c Release
    ```
 
-   If the game isn't in the default Steam folder, add `"-p:GameDir=D:\Games\7 Days To Die"` to the second build, and set the environment variable `DEVBRIDGE_GAME_DIR` to the same folder.
+   If the game isn't in the default Steam folder, add `"-p:GameDir=D:\Games\7 Days To Die"` to the first build, and set the environment variable `DEVBRIDGE_GAME_DIR` to the same folder.
 
 3. Add the server to your agent. For Claude Code:
 
@@ -62,8 +64,8 @@ Use `apply` instead of `watch` to do it once.
 This needs a game that is already running with DevBridge and your mod. To set up your own game for that:
 
 1. Turn EAC off, and use a save you don't mind losing.
-2. Copy `bin/DevBridge` to the game's `Mods` folder.
-3. To reload code, back up `Mods/0_TFP_Harmony`, then copy the DLLs from `HarmonyX/Harmony/bin/Release/net452` into it. **Leave out `System.ValueTuple.dll`**, no mod loads without the game's own version of it.
+2. Copy `Mods/DevBridge` from the release into the game's `Mods` folder.
+3. To reload code, go to `Mods/0_TFP_Harmony`, **back up `0Harmony.dll`** somewhere outside of `Mods`, and replace it with `Harmony/0Harmony.dll` from the release. Leave the other files alone. [More about this](docs/harmony.md#installing-it)
 
 You also get two console commands, `reloadmod` and `reloadxml`.
 
@@ -80,7 +82,7 @@ Build your bundle straight into the mod's `Resources` folder while `watch` is ru
 
 ## Before you release your mod
 
-Test it once in the normal game. The test profile uses our HarmonyX build, your players have the one that comes with the game. Your mod doesn't need DevBridge or our HarmonyX to run.
+Test it once in the normal game. The test profile uses our Harmony, your players have the one that comes with the game. Your mod doesn't need either DevBridge or our Harmony to run.
 
 ## Good to know
 

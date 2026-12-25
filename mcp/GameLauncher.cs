@@ -67,16 +67,13 @@ public static class GameLauncher
 
 	static void PrepareProfile(string game)
 	{
-		var harmony = GameFiles.HarmonyFolder();
-		if (!File.Exists(Path.Combine(harmony, "0Harmony.dll"))) throw new ToolException($"HarmonyX was not found in '{harmony}'. Build it (dotnet build Harmony -c Release -f net452) or set DEVBRIDGE_HARMONY_DIR");
+		var harmony = GameFiles.HarmonyFile(game);
 		var mod = Path.Combine(GameFiles.ProjectFolder(), "bin", "DevBridge");
 		if (!File.Exists(Path.Combine(mod, "DevBridge.dll"))) throw new ToolException("The reload mod is not built yet: dotnet build DevBridge.csproj -c Release");
 
 		const string harmonyMod = "0_TFP_Harmony";
 		CopyFolder(Path.Combine(game, "Mods", harmonyMod), Path.Combine(ModsFolder, harmonyMod));
-		foreach (var file in Directory.GetFiles(harmony, "*.dll"))
-			// Mods do not load with the newer version of this one
-			if (!Path.GetFileName(file).Equals("System.ValueTuple.dll", StringComparison.OrdinalIgnoreCase)) File.Copy(file, Path.Combine(ModsFolder, harmonyMod, Path.GetFileName(file)), true);
+		File.Copy(harmony, Path.Combine(ModsFolder, harmonyMod, "0Harmony.dll"), true);
 		CopyFolder(mod, Path.Combine(ModsFolder, "DevBridge"));
 
 		// The game ignores the builds that were loaded while it was running

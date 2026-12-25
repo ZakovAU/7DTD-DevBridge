@@ -62,7 +62,7 @@ public static partial class ModInstaller
 		if (project != null)
 		{
 			var game = GameFiles.RequireGameFolder();
-			var provided = new[] { GameFiles.ManagedFolder(game), Path.Combine(game, "Mods", "0_TFP_Harmony"), GameFiles.HarmonyFolder() }.Where(Directory.Exists)
+			var provided = new[] { GameFiles.ManagedFolder(game), Path.Combine(game, "Mods", "0_TFP_Harmony") }.Where(Directory.Exists)
 				.SelectMany(from => Directory.GetFiles(from, "*.dll")).Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 			foreach (var dll in Directory.GetFiles(output, "*.dll").Where(dll => !provided.Contains(Path.GetFileName(dll))))
 			{
